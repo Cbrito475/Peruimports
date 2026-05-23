@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peru ImportStore — Inventario</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#0f2c5c; --navy-dim:#1a3a72; --blue:#1a4fa0; --blue-dim:#3a6bb8;
+    --accent:#f5a623; --accent-dim:#e09115;
+    --success:#16a34a; --success-bg:#dcfce7;
+    --warning:#f59e0b; --warning-bg:#fef3c7;
+    --danger:#dc2626;  --danger-bg:#fee2e2;
+    --bg:#f5f7fb; --card:#ffffff;
+    --border:#e5e9f0; --border-strong:#cbd2e0;
+    --text:#0f172a; --muted:#64748b; --light:#94a3b8;
+    --r-sm:6px; --r:10px; --r-lg:14px;
+    --sh-xs:0 1px 2px rgba(15,23,42,.04);
+    --sh-sm:0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+    --sh:0 4px 12px rgba(15,23,42,.08);
+    --sh-lg:0 8px 24px rgba(15,23,42,.12);
+    --ring:0 0 0 3px rgba(26,79,160,.15);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter','SF Pro Display',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;}
+
+  /* HEADER */
+  .header{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:14px 22px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 16px rgba(15,44,92,.25);}
+  .header-title{font-size:17px;font-weight:700;letter-spacing:-.3px;}
+  .header-tienda{margin-left:auto;background:var(--accent);color:var(--navy);padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;}
+
+  /* TABS */
+  .tabs{display:flex;background:var(--navy);padding:0 22px;box-shadow:0 2px 8px rgba(15,44,92,.2);position:sticky;top:0;z-index:10;overflow-x:auto;}
+  .tab{padding:12px 18px;color:rgba(255,255,255,.55);cursor:pointer;font-size:13px;font-weight:500;border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;}
+  .tab:hover{color:rgba(255,255,255,.85);}
+  .tab.active{color:#fff;border-bottom-color:var(--accent);}
+
+  /* MAIN */
+  .main{padding:18px 22px;max-width:1080px;margin:0 auto;}
+
+  /* CARDS */
+  .card{background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border);box-shadow:var(--sh-sm);margin-bottom:14px;overflow:hidden;}
+  .card-header{padding:13px 18px;border-bottom:1px solid var(--border);font-weight:600;font-size:14px;color:var(--navy);display:flex;align-items:center;gap:8px;background:#fafbfd;}
+  .card-body{padding:18px;}
+
+  /* STATS */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px;}
+  .stat{background:var(--card);border-radius:var(--r);padding:14px;border:1px solid var(--border);box-shadow:var(--sh-xs);}
+  .sv{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-.5px;}
+  .sl{font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+  .ok .sv{color:var(--success);}
+  .warn .sv{color:var(--warning);}
+  .bad .sv{color:var(--danger);}
+  .info .sv{color:var(--blue);}
+
+  /* TABLE */
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{background:#fafbfd;color:var(--muted);padding:10px 12px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1.5px solid var(--border);white-space:nowrap;}
+  td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tbody tr:hover td{background:#fafbfd;}
+  .mono{font-family:'JetBrains Mono',monospace;font-size:12px;}
+
+  /* TAGS */
+  .tag{display:inline-block;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:700;letter-spacing:.3px;}
+  .tok{background:var(--success-bg);color:#15803d;}
+  .twarn{background:var(--warning-bg);color:#b45309;}
+  .tbad{background:var(--danger-bg);color:var(--danger);}
+  .tblue{background:#dbeafe;color:#1e40af;}
+  .tgray{background:#f1f5f9;color:var(--muted);}
+
+  /* ALERTS */
+  .alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .al{padding:10px 13px;border-radius:8px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;}
+  .al.danger{background:var(--danger-bg);color:var(--danger);border-left:4px solid var(--danger);}
+  .al.warning{background:var(--warning-bg);color:#b45309;border-left:4px solid var(--warning);}
+  .al.success{background:var(--success-bg);color:#15803d;border-left:4px solid var(--success);}
+  .al.info{background:#dbeafe;color:#1e40af;border-left:4px solid var(--blue);}
+
+  /* FORMS */
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+  .fg{display:flex;flex-direction:column;gap:6px;flex:1;min-width:140px;}
+  .fg.full{flex:1 1 100%;}
+  label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  input,select{padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13.5px;font-family:inherit;color:var(--text);background:#fff;width:100%;transition:all .15s;}
+  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring);}
+  input[readonly]{background:#fafbfd;color:var(--muted);}
+  input::placeholder{color:var(--light);}
+
+  /* BUTTONS */
+  .btn{padding:9px 16px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:6px;justify-content:center;}
+  .bp{background:var(--blue);color:#fff;box-shadow:0 1px 3px rgba(26,79,160,.3);}
+  .bp:hover:not(:disabled){background:var(--navy);box-shadow:0 4px 12px rgba(26,79,160,.4);}
+  .ba{background:var(--accent);color:var(--navy);}
+  .ba:hover:not(:disabled){background:var(--accent-dim);}
+  .bo{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+  .bo:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:#fafbfd;}
+  .bsm{padding:6px 12px;font-size:12px;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+
+  /* EMPTY */
+  .empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:14px;}
+  .empty-icon{font-size:32px;margin-bottom:8px;opacity:.6;}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(8px);padding:12px 24px;border-radius:24px;font-size:13.5px;font-weight:600;color:#fff;z-index:9999;opacity:0;transition:all .25s;pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,.2);max-width:90%;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #toast.success{background:var(--success);}
+  #toast.error{background:var(--danger);}
+
+  /* VENDEDOR ROW */
+  .vend-row{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--border);border-radius:var(--r);background:#fff;margin-bottom:8px;transition:all .15s;}
+  .vend-row:hover{border-color:var(--border-strong);box-shadow:var(--sh-xs);}
+  .vend-dot{width:9px;height:9px;border-radius:50%;background:var(--success);flex-shrink:0;}
+  .vend-nombre{flex:1;font-weight:600;font-size:13.5px;}
+
+  /* TIENDA ROW (otras tiendas) */
+  .tienda-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1.5px solid var(--border);border-radius:var(--r);background:#fff;margin-bottom:8px;cursor:pointer;transition:all .15s;}
+  .tienda-row:hover{border-color:var(--blue);box-shadow:var(--sh-sm);transform:translateY(-1px);}
+  .tienda-row.es-esta{border-color:var(--accent);background:linear-gradient(180deg,#fffbf2,#fff);}
+  .tienda-row .dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex-shrink:0;}
+  .tienda-row.es-esta .dot{background:var(--accent);}
+  .tienda-info{flex:1;}
+  .tienda-nombre{font-weight:700;font-size:14px;}
+  .tienda-meta{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+  .tienda-badge{background:var(--accent-dim);color:#fff;padding:3px 8px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:.3px;}
+
+  /* RESULTADO BUSQUEDA */
+  .resultado-tienda{border:1.5px solid var(--border);border-radius:var(--r);margin-bottom:14px;background:#fff;overflow:hidden;}
+  .resultado-head{padding:12px 16px;background:linear-gradient(180deg,#fafbfd,#f5f7fb);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .resultado-head .nombre{font-weight:700;font-size:14px;color:var(--navy);}
+  .resultado-head .count{margin-left:auto;font-size:11px;color:var(--muted);font-weight:600;}
+  .resultado-body{padding:0;}
+
+  .producto-mini{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;font-size:13px;}
+  .producto-mini:last-child{border-bottom:none;}
+  .producto-mini .nombre{flex:1;font-weight:500;}
+  .producto-mini .categoria{font-size:11px;color:var(--muted);}
+  .producto-mini .precio{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--muted);}
+
+  /* Banner conectar dashboard */
+  .conectar-banner{background:linear-gradient(135deg,#fef3c7,#fde68a);border:1.5px solid #fcd34d;border-radius:var(--r);padding:16px;margin-bottom:14px;}
+  .conectar-banner .titulo{font-weight:700;color:#92400e;font-size:14px;margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+  .conectar-banner .desc{font-size:12.5px;color:#78350f;line-height:1.55;}
+  .conectar-banner code{background:#fff;padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;}
+
+  /* Spinner */
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(15,44,92,.2);border-top-color:var(--navy);border-radius:50%;animation:sp .6s linear infinite;vertical-align:middle;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+
+  @media(max-width:600px){
+    .main{padding:14px;}
+    table{font-size:12px;}
+    th,td{padding:8px 10px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">📦 Inventario de Tienda</div>
+  <div class="header-tienda" id="nombre-tienda">...</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" id="tabbtn-productos"  onclick="switchTab('productos')">Productos</div>
+  <div class="tab"        id="tabbtn-agregar"    onclick="switchTab('agregar')">Agregar Producto</div>
+  <div class="tab"        id="tabbtn-restock"    onclick="switchTab('restock')">Reabastecer</div>
+  <div class="tab"        id="tabbtn-vendedores" onclick="switchTab('vendedores')">Vendedores</div>
+  <div class="tab"        id="tabbtn-otras"      onclick="switchTab('otras')">🌐 Otras Tiendas</div>
+</div>
+
+<div class="main">
+
+  <!-- ════════ PRODUCTOS ════════ -->
+  <div id="tab-productos">
+    <div id="stats-container" class="stats"></div>
+    <div id="alertas-container" class="alerts"></div>
+    <div class="card">
+      <div class="card-header">Catálogo
+        <button class="btn bo bsm" style="margin-left:auto" onclick="loadProductos()">↺ Actualizar</button>
+      </div>
+      <div class="card-body">
+        <div style="overflow-x:auto"><div id="tabla-productos"><div class="empty">Cargando...</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ AGREGAR ════════ -->
+  <div id="tab-agregar" style="display:none">
+    <div class="card" style="max-width:540px">
+      <div class="card-header">Agregar Nuevo Producto</div>
+      <div class="card-body">
+        <div class="row">
+          <div class="fg full"><label>Nombre *</label>
+            <input type="text" id="add-nombre" placeholder="Nombre del producto" maxlength="80">
+          </div>
+        </div>
+        <div class="row">
+          <div class="fg"><label>Categoria</label>
+            <input type="text" id="add-cat" placeholder="Ej: Celulares" maxlength="40">
+          </div>
+          <div class="fg"><label>Stock Inicial *</label>
+            <input type="number" id="add-stock" min="0" value="0">
+          </div>
+        </div>
+        <div class="row">
+          <div class="fg"><label>Precio Costo S/</label>
+            <input type="number" id="add-costo" step="0.01" min="0" placeholder="0.00">
+          </div>
+          <div class="fg"><label>Precio Venta S/ *</label>
+            <input type="number" id="add-venta" step="0.01" min="0" placeholder="0.00">
+          </div>
+        </div>
+        <button class="btn bp" id="btn-add" onclick="agregarProducto()" style="margin-top:14px">Agregar Producto</button>
+        <div id="res-add" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ RESTOCK ════════ -->
+  <div id="tab-restock" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;">
+      <div class="card">
+        <div class="card-header">Registrar Ingreso de Mercancía</div>
+        <div class="card-body">
+          <div class="fg" style="margin-bottom:12px"><label>Producto *</label>
+            <select id="reb-prod"><option value="">— Selecciona —</option></select>
+          </div>
+          <div class="row">
+            <div class="fg"><label>Cantidad *</label>
+              <input type="number" id="reb-cant" min="1" placeholder="0">
+            </div>
+            <div class="fg"><label>Stock actual</label>
+              <input type="text" id="reb-actual" readonly>
+            </div>
+          </div>
+          <button class="btn ba" id="btn-reb" onclick="reabast()" style="margin-top:14px">Registrar Ingreso</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">Actualizar Precios</div>
+        <div class="card-body">
+          <div class="fg" style="margin-bottom:12px"><label>Producto *</label>
+            <select id="pp-prod"><option value="">— Selecciona —</option></select>
+          </div>
+          <div class="row">
+            <div class="fg"><label>Precio Costo</label>
+              <input type="number" id="pp-costo" step="0.01" min="0" placeholder="Sin cambio">
+            </div>
+            <div class="fg"><label>Precio Venta</label>
+              <input type="number" id="pp-venta" step="0.01" min="0" placeholder="Sin cambio">
+            </div>
+          </div>
+          <button class="btn bp" onclick="actualizarPrecios()" style="margin-top:14px">Guardar Precios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ VENDEDORES ════════ -->
+  <div id="tab-vendedores" style="display:none">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;">
+      <div>
+        <div style="font-weight:700;color:var(--navy);margin-bottom:12px;font-size:14.5px;display:flex;align-items:center">
+          Vendedores de esta tienda
+          <button class="btn bo bsm" style="margin-left:8px" onclick="loadVendedores()">↺</button>
+        </div>
+        <div id="vend-lista"><div class="empty">Cargando...</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header">Agregar Vendedor</div>
+        <div class="card-body">
+          <div class="fg" style="margin-bottom:12px"><label>Nombre *</label>
+            <input type="text" id="vend-nombre" placeholder="Nombre completo" maxlength="60">
+          </div>
+          <button class="btn bp" id="btn-vend" onclick="agregarVendedor()">Agregar</button>
+          <div id="res-vend" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════ OTRAS TIENDAS ════════ -->
+  <div id="tab-otras" style="display:none">
+    <div id="otras-content"></div>
+  </div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+var allProductos = [];
+var otrasTiendas = [];
+var miSheetId    = '';
+
+window.onload = function() {
+  google.script.run.withSuccessHandler(function(n) {
+    document.getElementById('nombre-tienda').textContent = n;
+  }).getTiendaNombre();
+  loadProductos();
+};
+
+function switchTab(name) {
+  var tabs = ['productos','agregar','restock','vendedores','otras'];
+  for (var i = 0; i < tabs.length; i++) {
+    document.getElementById('tab-'+tabs[i]).style.display = tabs[i] === name ? '' : 'none';
+    document.getElementById('tabbtn-'+tabs[i]).className = 'tab' + (tabs[i] === name ? ' active' : '');
+  }
+  if (name === 'restock')    loadSelects();
+  if (name === 'vendedores') loadVendedores();
+  if (name === 'otras')      loadOtrasTiendas();
+}
+
+// ─── PRODUCTOS ──────────────────────────────────────────────
+
+function loadProductos() {
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) { toast('Error: ' + (r ? r.error : 'sin respuesta'), 'error'); return; }
+      allProductos = r.productos || [];
+      renderStats(allProductos);
+      renderTabla(allProductos);
+    })
+    .withFailureHandler(function(e) { toast('Error: ' + e.message, 'error'); })
+    .getProductosLocal();
+}
+
+function renderStats(prods) {
+  var sinStock  = prods.filter(function(p) { return p.stockDisponible <= 0; }).length;
+  var stockBajo = prods.filter(function(p) { return p.stockDisponible > 0 && p.stockDisponible <= 5; }).length;
+  var stockOk   = prods.filter(function(p) { return p.stockDisponible > 5; }).length;
+  var totalVend = prods.reduce(function(s, p) { return s + p.vendido; }, 0);
+  document.getElementById('stats-container').innerHTML =
+    '<div class="stat info"><div class="sv">' + prods.length + '</div><div class="sl">Productos</div></div>' +
+    '<div class="stat ok"><div class="sv">'   + stockOk   + '</div><div class="sl">Stock OK</div></div>' +
+    '<div class="stat warn"><div class="sv">' + stockBajo + '</div><div class="sl">Stock Bajo</div></div>' +
+    '<div class="stat bad"><div class="sv">'  + sinStock  + '</div><div class="sl">Sin Stock</div></div>' +
+    '<div class="stat"><div class="sv">'      + totalVend + '</div><div class="sl">Uds. Vendidas</div></div>';
+
+  var alertas = '';
+  prods.filter(function(p) { return p.stockDisponible <= 0; }).forEach(function(p) {
+    alertas += '<div class="al danger">⚠ SIN STOCK: ' + escapeHtml(p.nombre) + '</div>';
+  });
+  prods.filter(function(p) { return p.stockDisponible > 0 && p.stockDisponible <= 5; }).forEach(function(p) {
+    alertas += '<div class="al warning">Stock bajo (' + p.stockDisponible + ' uds): ' + escapeHtml(p.nombre) + '</div>';
+  });
+  document.getElementById('alertas-container').innerHTML = alertas ||
+    (prods.length ? '<div class="al success">✓ Todo el stock en niveles normales</div>' : '');
+}
+
+function renderTabla(prods) {
+  if (!prods.length) {
+    document.getElementById('tabla-productos').innerHTML = '<div class="empty"><div class="empty-icon">📦</div>Sin productos. Agrega el primero en la pestaña <strong>Agregar Producto</strong>.</div>';
+    return;
+  }
+  var rows = prods.map(function(p) {
+    var cl = p.stockDisponible <= 0 ? 'tbad' : p.stockDisponible <= 5 ? 'twarn' : 'tok';
+    return '<tr>'
+      + '<td class="mono" style="color:var(--muted)">' + escapeHtml(p.id) + '</td>'
+      + '<td><strong>' + escapeHtml(p.nombre) + '</strong></td>'
+      + '<td>' + escapeHtml(p.categoria || '—') + '</td>'
+      + '<td class="mono">S/ ' + p.precioVenta.toFixed(2) + '</td>'
+      + '<td class="mono" style="color:var(--muted)">S/ ' + p.precioCosto.toFixed(2) + '</td>'
+      + '<td>' + p.stockInicial + '</td>'
+      + '<td style="color:var(--blue);font-weight:600">+' + p.reingresos + '</td>'
+      + '<td style="color:var(--muted)">' + p.vendido + '</td>'
+      + '<td><span class="tag ' + cl + '">' + p.stockDisponible + '</span></td>'
+      + '</tr>';
+  }).join('');
+  document.getElementById('tabla-productos').innerHTML =
+    '<table><thead><tr><th>ID</th><th>Nombre</th><th>Categoría</th>'
+    + '<th>P.Venta</th><th>P.Costo</th><th>Inicial</th><th>Reingresos</th><th>Vendido</th><th>Disponible</th>'
+    + '</tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+function agregarProducto() {
+  var nombre = document.getElementById('add-nombre').value.trim();
+  var venta  = document.getElementById('add-venta').value;
+  var costo  = document.getElementById('add-costo').value;
+  var stock  = document.getElementById('add-stock').value;
+
+  if (!nombre)                                        { toast('El nombre es obligatorio', 'error'); return; }
+  if (nombre.length < 2)                              { toast('El nombre es muy corto', 'error'); return; }
+  if (!venta || parseFloat(venta) <= 0)               { toast('El precio de venta debe ser mayor a 0', 'error'); return; }
+  if (costo && parseFloat(costo) < 0)                 { toast('El precio de costo no puede ser negativo', 'error'); return; }
+  if (stock && parseInt(stock) < 0)                   { toast('El stock no puede ser negativo', 'error'); return; }
+
+  var btn = document.getElementById('btn-add');
+  btn.disabled = true; btn.textContent = 'Guardando...';
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      btn.disabled = false; btn.textContent = 'Agregar Producto';
+      if (!r || !r.success) {
+        document.getElementById('res-add').innerHTML = '<div class="al danger">' + escapeHtml(r ? r.error : 'error') + '</div>';
+        return;
+      }
+      document.getElementById('res-add').innerHTML = '<div class="al success">✓ Producto ' + escapeHtml(r.id) + ' agregado</div>';
+      ['add-nombre','add-cat','add-costo','add-venta'].forEach(function(id) { document.getElementById(id).value = ''; });
+      document.getElementById('add-stock').value = '0';
+      loadProductos();
+    })
+    .withFailureHandler(function(e) {
+      btn.disabled = false; btn.textContent = 'Agregar Producto';
+      toast(e.message, 'error');
+    })
+    .agregarProductoLocal({
+      nombre: nombre, categoria: document.getElementById('add-cat').value,
+      stockInicial: stock, precioCosto: costo, precioVenta: venta
+    });
+}
+
+// ─── RESTOCK ────────────────────────────────────────────────
+
+function loadSelects() {
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success) return;
+    allProductos = r.productos || [];
+    var opts = '<option value="">— Selecciona —</option>' + allProductos.map(function(p) {
+      return '<option value="' + escapeHtml(p.nombre) + '" data-stock="' + p.stockDisponible + '">' +
+             escapeHtml(p.nombre) + ' (' + p.stockDisponible + ' disp.)</option>';
+    }).join('');
+    document.getElementById('reb-prod').innerHTML = opts;
+    document.getElementById('pp-prod').innerHTML  = opts;
+    document.getElementById('reb-prod').onchange = function() {
+      var o = this.options[this.selectedIndex];
+      document.getElementById('reb-actual').value = o.value ? (o.getAttribute('data-stock') + ' uds') : '';
+    };
+  }).getProductosLocal();
+}
+
+function reabast() {
+  var p = document.getElementById('reb-prod').value;
+  var c = document.getElementById('reb-cant').value;
+  if (!p)                            { toast('Selecciona un producto', 'error'); return; }
+  if (!c || parseInt(c) <= 0)        { toast('La cantidad debe ser mayor a 0', 'error'); return; }
+  var btn = document.getElementById('btn-reb');
+  btn.disabled = true; btn.textContent = 'Registrando...';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      btn.disabled = false; btn.textContent = 'Registrar Ingreso';
+      if (!r || !r.success) { toast(r ? r.error : 'error', 'error'); return; }
+      toast('+' + c + ' uds para: ' + p, 'success');
+      document.getElementById('reb-cant').value = '';
+      loadSelects();
+    })
+    .withFailureHandler(function(e) {
+      btn.disabled = false; btn.textContent = 'Registrar Ingreso';
+      toast(e.message, 'error');
+    })
+    .reabastecerProducto(p, parseInt(c));
+}
+
+function actualizarPrecios() {
+  var p  = document.getElementById('pp-prod').value;
+  var co = document.getElementById('pp-costo').value;
+  var ve = document.getElementById('pp-venta').value;
+  if (!p)                                                       { toast('Selecciona un producto', 'error'); return; }
+  if (!co && !ve)                                               { toast('Indica al menos un precio', 'error'); return; }
+  if (co && parseFloat(co) < 0)                                 { toast('Precio de costo invalido', 'error'); return; }
+  if (ve && parseFloat(ve) <= 0)                                { toast('Precio de venta debe ser mayor a 0', 'error'); return; }
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) { toast(r ? r.error : 'error', 'error'); return; }
+      toast('Precios actualizados', 'success');
+      document.getElementById('pp-costo').value = '';
+      document.getElementById('pp-venta').value = '';
+      loadSelects();
+    })
+    .withFailureHandler(function(e) { toast(e.message, 'error'); })
+    .actualizarPreciosLocal(p, co || null, ve || null);
+}
+
+// ─── VENDEDORES ────────────────────────────────────────────
+
+function loadVendedores() {
+  var lista = document.getElementById('vend-lista');
+  lista.innerHTML = '<div class="empty"><span class="spin"></span> Cargando...</div>';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success || !r.vendedores || !r.vendedores.length) {
+        lista.innerHTML = '<div class="empty"><div class="empty-icon">👤</div>Sin vendedores. Agrega el primero.</div>';
+        return;
+      }
+      lista.innerHTML = r.vendedores.map(function(v) {
+        return '<div class="vend-row">'
+          + '<div class="vend-dot"></div>'
+          + '<div class="vend-nombre">' + escapeHtml(v.nombre) + '</div>'
+          + '<div class="mono" style="color:var(--muted)">' + escapeHtml(v.id) + '</div>'
+          + '<button class="btn bo bsm" onclick="quitarVendedor(\'' + escapeJs(v.id) + '\')">Quitar</button>'
+          + '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { lista.innerHTML = '<div class="empty">Error: ' + escapeHtml(e.message) + '</div>'; })
+    .getVendedoresCompleto();
+}
+
+function agregarVendedor() {
+  var nombre = document.getElementById('vend-nombre').value.trim();
+  if (!nombre)             { toast('Ingresa el nombre', 'error'); return; }
+  if (nombre.length < 2)   { toast('Nombre demasiado corto', 'error'); return; }
+
+  var btn = document.getElementById('btn-vend');
+  btn.disabled = true; btn.textContent = 'Agregando...';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      btn.disabled = false; btn.textContent = 'Agregar';
+      if (!r || !r.success) {
+        document.getElementById('res-vend').innerHTML = '<div class="al danger">' + escapeHtml(r ? r.error : 'error') + '</div>';
+        return;
+      }
+      document.getElementById('res-vend').innerHTML = '<div class="al success">✓ Vendedor agregado</div>';
+      document.getElementById('vend-nombre').value = '';
+      loadVendedores();
+    })
+    .withFailureHandler(function(e) {
+      btn.disabled = false; btn.textContent = 'Agregar';
+      toast(e.message, 'error');
+    })
+    .agregarVendedorLocal(nombre);
+}
+
+function quitarVendedor(id) {
+  if (!confirm('¿Quitar este vendedor?')) return;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) { toast(r ? r.error : 'error', 'error'); return; }
+      toast('Vendedor desactivado', 'success');
+      loadVendedores();
+    })
+    .withFailureHandler(function(e) { toast(e.message, 'error'); })
+    .desactivarVendedorLocal(id);
+}
+
+// ═══════════════════════════════════════════════════════════
+// OTRAS TIENDAS — NUEVO
+// ═══════════════════════════════════════════════════════════
+
+function loadOtrasTiendas() {
+  var c = document.getElementById('otras-content');
+  c.innerHTML = '<div class="empty"><span class="spin"></span> Cargando tiendas conectadas...</div>';
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) {
+        // Caso especial: no conectado al Dashboard
+        c.innerHTML =
+          '<div class="conectar-banner">' +
+          '  <div class="titulo">🔗 Esta tienda no está conectada al Dashboard</div>' +
+          '  <div class="desc">' +
+          '    Para ver el inventario de las demás tiendas, primero debes conectar esta tienda al libro central del Dashboard.<br><br>' +
+          '    <strong>Cómo conectar:</strong><br>' +
+          '    1. Cierra esta ventana.<br>' +
+          '    2. Ve al menú <code>Peru ImportStore → Conectar con Dashboard</code>.<br>' +
+          '    3. Pega el ID del libro <code>PeruImportStore_DASHBOARD</code>.<br>' +
+          '    4. Vuelve a abrir esta ventana.' +
+          '  </div>' +
+          '  <div class="al warning" style="margin-top:12px"><strong>Detalle técnico:</strong>&nbsp;' + escapeHtml(r ? r.error : 'sin respuesta') + '</div>' +
+          '</div>';
+        return;
+      }
+
+      otrasTiendas = r.tiendas || [];
+      miSheetId    = r.miSheetId || '';
+
+      if (!otrasTiendas.length) {
+        c.innerHTML = '<div class="empty"><div class="empty-icon">🏪</div>No hay tiendas registradas en el Dashboard todavía.</div>';
+        return;
+      }
+
+      var soloOtras = otrasTiendas.filter(function(t) { return !t.esEsta; });
+
+      var html = '';
+      html += '<div class="card" style="margin-bottom:14px">'
+            + '<div class="card-header">🔍 Buscar producto en TODAS las tiendas</div>'
+            + '<div class="card-body">'
+            + '  <div class="row" style="margin-bottom:0;align-items:flex-end">'
+            + '    <div class="fg" style="flex:2;min-width:240px"><label>Producto a buscar</label>'
+            + '      <input type="text" id="otras-q" placeholder="Ej: iPhone, cargador..." onkeypress="if(event.key===\'Enter\')buscarEnTodasTiendas()">'
+            + '    </div>'
+            + '    <button class="btn bp" onclick="buscarEnTodasTiendas()">Buscar en todas</button>'
+            + '  </div>'
+            + '  <div id="otras-resultados" style="margin-top:16px"></div>'
+            + '</div>'
+            + '</div>';
+
+      html += '<div class="card">'
+            + '<div class="card-header">📋 Tiendas conectadas (' + otrasTiendas.length + ')</div>'
+            + '<div class="card-body">'
+            + '  <div class="fg" style="margin-bottom:14px"><label>Ver inventario completo de una tienda</label>'
+            + '    <select id="otras-sel" onchange="verInventarioTienda()">'
+            + '      <option value="">— Selecciona una tienda —</option>'
+            +        soloOtras.map(function(t) {
+                       return '<option value="' + escapeHtml(t.sheetId) + '">' + escapeHtml(t.nombre) + '</option>';
+                     }).join('')
+            + '    </select>'
+            + '  </div>'
+            + '  <div id="otras-lista">'
+            +      otrasTiendas.map(function(t) {
+                     var clase = t.esEsta ? 'tienda-row es-esta' : 'tienda-row';
+                     var click = t.esEsta ? '' : 'onclick="seleccionarTiendaParaVer(\'' + escapeJs(t.sheetId) + '\')"';
+                     return '<div class="' + clase + '" ' + click + '>'
+                       + '<div class="dot"></div>'
+                       + '<div class="tienda-info">'
+                       + '  <div class="tienda-nombre">' + escapeHtml(t.nombre) + '</div>'
+                       + '  <div class="tienda-meta">' + escapeHtml(t.sheetId.substr(0, 20)) + '...</div>'
+                       + '</div>'
+                       + (t.esEsta ? '<div class="tienda-badge">ESTA TIENDA</div>' : '<div class="btn bo bsm">Ver inventario</div>')
+                       + '</div>';
+                   }).join('')
+            + '  </div>'
+            + '  <div id="otras-detalle" style="margin-top:16px"></div>'
+            + '</div>'
+            + '</div>';
+
+      c.innerHTML = html;
+    })
+    .withFailureHandler(function(e) {
+      c.innerHTML = '<div class="empty">Error: ' + escapeHtml(e.message) + '</div>';
+    })
+    .getOtrasTiendasInventario();
+}
+
+function seleccionarTiendaParaVer(sheetId) {
+  document.getElementById('otras-sel').value = sheetId;
+  verInventarioTienda();
+}
+
+function verInventarioTienda() {
+  var sel     = document.getElementById('otras-sel');
+  var sheetId = sel.value;
+  var det     = document.getElementById('otras-detalle');
+
+  if (!sheetId) { det.innerHTML = ''; return; }
+
+  var t = otrasTiendas.filter(function(x) { return x.sheetId === sheetId; })[0];
+  var nombre = t ? t.nombre : 'Tienda';
+
+  det.innerHTML = '<div class="empty"><span class="spin"></span> Cargando inventario de ' + escapeHtml(nombre) + '...</div>';
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) {
+        det.innerHTML = '<div class="al danger" style="margin-top:14px">Error: ' + escapeHtml(r ? r.error : 'sin respuesta') + '</div>';
+        return;
+      }
+      var prods = r.productos || [];
+      if (!prods.length) {
+        det.innerHTML = '<div class="empty"><div class="empty-icon">📦</div>' + escapeHtml(nombre) + ' no tiene productos registrados.</div>';
+        return;
+      }
+
+      var sinStock  = prods.filter(function(p) { return p.stockDisponible <= 0; }).length;
+      var stockBajo = prods.filter(function(p) { return p.stockDisponible > 0 && p.stockDisponible <= 5; }).length;
+      var stockOk   = prods.filter(function(p) { return p.stockDisponible > 5; }).length;
+
+      var rows = prods.map(function(p) {
+        var cl = p.stockDisponible <= 0 ? 'tbad' : p.stockDisponible <= 5 ? 'twarn' : 'tok';
+        return '<tr>'
+          + '<td><strong>' + escapeHtml(p.nombre) + '</strong></td>'
+          + '<td style="color:var(--muted)">' + escapeHtml(p.categoria || '—') + '</td>'
+          + '<td class="mono">S/ ' + p.precioVenta.toFixed(2) + '</td>'
+          + '<td><span class="tag ' + cl + '">' + p.stockDisponible + '</span></td>'
+          + '</tr>';
+      }).join('');
+
+      det.innerHTML =
+        '<div class="card" style="margin-top:0">' +
+        '  <div class="card-header">📦 Inventario de ' + escapeHtml(nombre) +
+        '    <span style="margin-left:auto;font-size:11px;font-weight:500;color:var(--muted)">' +
+        '      ' + prods.length + ' productos · OK: ' + stockOk + ' · bajo: ' + stockBajo + ' · sin stock: ' + sinStock +
+        '    </span>' +
+        '  </div>' +
+        '  <div class="card-body">' +
+        '    <div style="overflow-x:auto">' +
+        '      <table>' +
+        '        <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Disponible</th></tr></thead>' +
+        '        <tbody>' + rows + '</tbody>' +
+        '      </table>' +
+        '    </div>' +
+        '  </div>' +
+        '</div>';
+    })
+    .withFailureHandler(function(e) {
+      det.innerHTML = '<div class="al danger">Error: ' + escapeHtml(e.message) + '</div>';
+    })
+    .getInventarioDeTienda(sheetId);
+}
+
+function buscarEnTodasTiendas() {
+  var q = document.getElementById('otras-q').value.trim();
+  var cont = document.getElementById('otras-resultados');
+  if (!q) { toast('Escribe un nombre de producto', 'error'); return; }
+  if (q.length < 2) { toast('Escribe al menos 2 caracteres', 'error'); return; }
+
+  cont.innerHTML = '<div class="empty"><span class="spin"></span> Buscando en todas las tiendas...</div>';
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) {
+        cont.innerHTML = '<div class="al danger">Error: ' + escapeHtml(r ? r.error : 'sin respuesta') + '</div>';
+        return;
+      }
+      var resultados = r.resultados || [];
+      var totalProductos = resultados.reduce(function(s, t) { return s + (t.productos ? t.productos.length : 0); }, 0);
+
+      if (totalProductos === 0) {
+        cont.innerHTML = '<div class="empty"><div class="empty-icon">∅</div>Ninguna tienda tiene productos que coincidan con "' + escapeHtml(q) + '".</div>';
+        return;
+      }
+
+      var html = '<div class="al info" style="margin-bottom:12px">'
+               + '<strong>' + totalProductos + '</strong>&nbsp;coincidencia(s) encontradas en&nbsp;<strong>'
+               + resultados.filter(function(x) { return x.productos && x.productos.length; }).length
+               + '</strong> tienda(s)</div>';
+
+      resultados.forEach(function(rt) {
+        if (rt.error) {
+          html += '<div class="resultado-tienda">'
+                + '<div class="resultado-head">'
+                + '<div class="nombre">' + escapeHtml(rt.tienda) + (rt.esEsta ? ' <span class="tienda-badge">ESTA TIENDA</span>' : '') + '</div>'
+                + '<div class="count" style="color:var(--danger)">⚠ Error: ' + escapeHtml(rt.error) + '</div>'
+                + '</div></div>';
+          return;
+        }
+        if (!rt.productos || !rt.productos.length) return;
+
+        html += '<div class="resultado-tienda">'
+              + '<div class="resultado-head">'
+              + '<div class="nombre">' + escapeHtml(rt.tienda) + (rt.esEsta ? ' <span class="tienda-badge">ESTA TIENDA</span>' : '') + '</div>'
+              + '<div class="count">' + rt.productos.length + ' producto(s)</div>'
+              + '</div>'
+              + '<div class="resultado-body">';
+
+        rt.productos.forEach(function(p) {
+          var cl = p.stockDisponible <= 0 ? 'tbad' : p.stockDisponible <= 5 ? 'twarn' : 'tok';
+          html += '<div class="producto-mini">'
+                + '<div class="nombre">' + escapeHtml(p.nombre)
+                + (p.categoria ? '<div class="categoria">' + escapeHtml(p.categoria) + '</div>' : '')
+                + '</div>'
+                + '<div class="precio">S/ ' + p.precioVenta.toFixed(2) + '</div>'
+                + '<span class="tag ' + cl + '">' + p.stockDisponible + ' disp.</span>'
+                + '</div>';
+        });
+
+        html += '</div></div>';
+      });
+
+      cont.innerHTML = html;
+    })
+    .withFailureHandler(function(e) {
+      cont.innerHTML = '<div class="al danger">Error: ' + escapeHtml(e.message) + '</div>';
+    })
+    .buscarProductoEnTodasLasTiendas(q);
+}
+
+// ─── HELPERS ───────────────────────────────────────────────
+
+function toast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + (type || 'success');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(function() { el.className = ''; }, 3500);
+}
+
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+}
+function escapeJs(s) {
+  if (s == null) return '';
+  return String(s).replace(/['"\\]/g, '\\$&').replace(/\r?\n/g, '\\n');
+}
+</script>
+</body>
+</html>

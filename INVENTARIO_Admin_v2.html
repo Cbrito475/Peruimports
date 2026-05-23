@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peru ImportStore — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#0f2c5c; --navy-dim:#1a3a72; --blue:#1a4fa0; --blue-dim:#3a6bb8;
+    --accent:#f5a623; --accent-dim:#e09115;
+    --success:#16a34a; --success-bg:#dcfce7;
+    --warning:#f59e0b; --warning-bg:#fef3c7;
+    --danger:#dc2626;  --danger-bg:#fee2e2;
+    --bg:#f5f7fb; --card:#ffffff;
+    --border:#e5e9f0; --border-strong:#cbd2e0;
+    --text:#0f172a; --muted:#64748b; --light:#94a3b8;
+    --r-sm:6px; --r:10px; --r-lg:14px;
+    --sh-xs:0 1px 2px rgba(15,23,42,.04);
+    --sh-sm:0 1px 3px rgba(15,23,42,.06), 0 1px 2px rgba(15,23,42,.04);
+    --sh:0 4px 12px rgba(15,23,42,.08);
+    --sh-lg:0 8px 24px rgba(15,23,42,.12);
+    --ring:0 0 0 3px rgba(26,79,160,.15);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter','SF Pro Display',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;}
+
+  /* HEADER */
+  .header{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:14px 24px;display:flex;align-items:center;gap:14px;box-shadow:0 4px 16px rgba(15,44,92,.3);}
+  .hl{font-size:21px;font-weight:700;letter-spacing:-.5px;}
+  .hl span{color:var(--accent);}
+  .hsub{font-size:11px;opacity:.7;margin-top:2px;font-weight:500;}
+  .hbadge{margin-left:auto;background:var(--accent);color:var(--navy);padding:5px 14px;border-radius:20px;font-size:12px;font-weight:700;}
+
+  /* TABS */
+  .tabs{display:flex;background:var(--navy);padding:0 24px;box-shadow:0 2px 8px rgba(15,44,92,.2);position:sticky;top:0;z-index:10;overflow-x:auto;}
+  .tab{padding:13px 18px;color:rgba(255,255,255,.55);cursor:pointer;font-size:13px;font-weight:500;border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap;}
+  .tab:hover{color:rgba(255,255,255,.85);}
+  .tab.active{color:#fff;border-bottom-color:var(--accent);}
+
+  /* MAIN */
+  .main{padding:20px 24px;max-width:1180px;margin:0 auto;}
+
+  /* CARDS */
+  .card{background:var(--card);border-radius:var(--r-lg);border:1px solid var(--border);box-shadow:var(--sh-sm);margin-bottom:16px;overflow:hidden;}
+  .ch{padding:13px 18px;border-bottom:1px solid var(--border);font-weight:600;font-size:14px;color:var(--navy);display:flex;align-items:center;gap:8px;background:#fafbfd;}
+  .cb{padding:18px;}
+
+  /* STATS */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px;}
+  .stat{background:var(--card);border-radius:var(--r);padding:16px;border:1px solid var(--border);box-shadow:var(--sh-xs);}
+  .sv{font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:-.5px;}
+  .sl{font-size:10px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+  .ok .sv{color:var(--success);}
+  .warn .sv{color:var(--warning);}
+  .bad .sv{color:var(--danger);}
+  .info .sv{color:var(--blue);}
+
+  /* ALERTS */
+  .alerts{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .al{padding:10px 14px;border-radius:8px;font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;}
+  .al.danger{background:var(--danger-bg);color:var(--danger);border-left:4px solid var(--danger);}
+  .al.warning{background:var(--warning-bg);color:#b45309;border-left:4px solid var(--warning);}
+  .al.success{background:var(--success-bg);color:#15803d;border-left:4px solid var(--success);}
+
+  /* TABLE */
+  .wrap{overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{background:#fafbfd;color:var(--muted);padding:10px 12px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1.5px solid var(--border);white-space:nowrap;}
+  td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  tbody tr:hover td{background:#fafbfd;}
+  .mono{font-family:'JetBrains Mono',monospace;font-size:12px;}
+
+  /* TAGS */
+  .tag{display:inline-block;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:700;letter-spacing:.3px;}
+  .tok{background:var(--success-bg);color:#15803d;}
+  .twarn{background:var(--warning-bg);color:#b45309;}
+  .tbad{background:var(--danger-bg);color:var(--danger);}
+  .tblue{background:#dbeafe;color:#1e40af;}
+  .tgray{background:#f1f5f9;color:var(--muted);}
+
+  /* FORMS */
+  .fg{display:flex;flex-direction:column;gap:6px;}
+  .fg.full{grid-column:1/-1;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+  label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  input,select{padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13.5px;font-family:inherit;color:var(--text);background:#fff;transition:all .15s;}
+  input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring);}
+  input::placeholder{color:var(--light);}
+
+  /* BUTTONS */
+  .btn{padding:10px 18px;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:6px;justify-content:center;}
+  .bp{background:var(--blue);color:#fff;box-shadow:0 1px 3px rgba(26,79,160,.3);}
+  .bp:hover:not(:disabled){background:var(--navy);box-shadow:0 4px 12px rgba(26,79,160,.4);}
+  .ba{background:var(--accent);color:var(--navy);}
+  .ba:hover:not(:disabled){background:var(--accent-dim);}
+  .bo{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+  .bo:hover:not(:disabled){border-color:var(--blue);color:var(--blue);background:#fafbfd;}
+  .bsm{padding:6px 12px;font-size:12px;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+
+  /* TOAST */
+  #toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:10px;font-size:13.5px;font-weight:500;color:#fff;box-shadow:0 8px 32px rgba(0,0,0,.2);z-index:9999;transition:all .25s;opacity:0;pointer-events:none;transform:translateY(8px);}
+  #toast.show{opacity:1;transform:translateY(0);}
+  #toast.success{background:var(--success);}
+  #toast.error{background:var(--danger);}
+  #toast.info{background:var(--blue);}
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .empty{text-align:center;padding:42px 20px;color:var(--muted);font-size:14px;}
+  .empty-icon{font-size:32px;margin-bottom:8px;opacity:.6;}
+
+  /* ── 360 DASHBOARD ── */
+  .tb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;}
+  .tc{background:var(--card);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;box-shadow:var(--sh-sm);transition:all .15s;}
+  .tc:hover{box-shadow:var(--sh);transform:translateY(-1px);}
+  .tc-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+  .tc-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .tc-nombre{font-size:15px;font-weight:700;color:var(--navy);}
+  .tc-url{font-size:11px;color:var(--blue);text-decoration:none;margin-left:auto;font-weight:500;}
+  .tc-url:hover{text-decoration:underline;}
+  .tc-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+  .kpi{background:#fafbfd;border-radius:8px;padding:11px;border:1px solid var(--border);}
+  .kpiv{font-size:17px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--navy);letter-spacing:-.3px;}
+  .kpil{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:2px;font-weight:600;}
+  .kpiv.red{color:var(--danger);}
+  .kpiv.green{color:var(--success);}
+  .tc-section{font-size:10px;text-transform:uppercase;letter-spacing:.7px;font-weight:700;color:var(--muted);margin-bottom:7px;}
+  .mini-table{width:100%;border-collapse:collapse;font-size:12px;}
+  .mini-table th{background:#eef2f8;color:var(--navy);padding:6px 9px;font-weight:700;text-align:left;font-size:11px;border-bottom:none;text-transform:none;letter-spacing:0;}
+  .mini-table td{padding:6px 9px;border-bottom:1px solid var(--border);}
+  .tc-sin{background:#fafbfd;color:var(--muted);padding:12px;border-radius:8px;font-size:12px;text-align:center;}
+  .tc-error{background:var(--danger-bg);color:var(--danger);padding:11px;border-radius:8px;font-size:12px;}
+
+  /* Tiendas list */
+  .trow{display:flex;align-items:center;gap:12px;padding:13px 16px;border:1.5px solid var(--border);border-radius:var(--r);background:#fff;margin-bottom:8px;transition:all .15s;}
+  .trow:hover{border-color:var(--blue);box-shadow:var(--sh-sm);transform:translateY(-1px);}
+  .trow-dot{width:10px;height:10px;border-radius:50%;background:var(--success);flex-shrink:0;}
+  .trow-info{flex:1;}
+  .trow-nombre{font-weight:700;font-size:14px;}
+  .trow-meta{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+
+  /* Create box */
+  .create-box{background:linear-gradient(135deg,#fafbfd,#f5f7fb);border:2px dashed var(--border-strong);border-radius:var(--r-lg);padding:22px;}
+  .create-title{font-size:15px;font-weight:700;color:var(--navy);margin-bottom:14px;}
+
+  .sb{display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap;}
+
+  .filtro-bar{background:#fff;border-radius:var(--r);border:1px solid var(--border);padding:14px 18px;margin-bottom:18px;display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;box-shadow:var(--sh-xs);}
+
+  @media(max-width:600px){
+    .main{padding:14px;}
+    .tabs{padding:0 14px;}
+    .tb-grid{grid-template-columns:1fr;}
+    .form-grid{grid-template-columns:1fr;}
+    .tc-kpis{grid-template-columns:1fr 1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="hl">Peru Import<span>Store</span></div>
+    <div class="hsub">Panel de Administración</div>
+  </div>
+  <div class="hbadge">ADMIN</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" id="tabbtn-dash360"    onclick="sw('dash360')">🌐 Dashboard 360°</div>
+  <div class="tab"        id="tabbtn-tiendas"    onclick="sw('tiendas')">🏪 Tiendas</div>
+  <div class="tab"        id="tabbtn-vendedores" onclick="sw('vendedores')">👤 Vendedores</div>
+  <div class="tab"        id="tabbtn-inv"        onclick="sw('inv')">📦 Inventario</div>
+  <div class="tab"        id="tabbtn-reab"       onclick="sw('reab')">🔄 Reabastecer</div>
+  <div class="tab"        id="tabbtn-reporte"    onclick="sw('reporte')">📊 Reporte Vendedores</div>
+  <div class="tab"        id="tabbtn-cobros"     onclick="sw('cobros')">💰 Cobros Pendientes</div>
+  <div class="tab"        id="tabbtn-envios"     onclick="sw('envios')">📦 Reporte Envíos</div>
+</div>
+
+<div class="main">
+
+<!-- ══════════ DASHBOARD 360° ══════════════════════════════════ -->
+<div id="tab-dash360">
+
+  <div class="filtro-bar">
+    <div class="fg" style="min-width:130px">
+      <label>Modo</label>
+      <select id="modo-fecha" onchange="toggleModoFecha()">
+        <option value="hoy">Hoy</option>
+        <option value="exacta">Fecha exacta</option>
+        <option value="rango">Rango de fechas</option>
+      </select>
+    </div>
+
+    <div id="filtro-exacta" class="fg" style="display:none;min-width:160px">
+      <label>Fecha</label>
+      <select id="sel-fecha-exacta"><option value="">Cargando...</option></select>
+    </div>
+
+    <div id="filtro-rango" style="display:none;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+      <div class="fg" style="min-width:140px">
+        <label>Desde</label>
+        <select id="sel-desde"><option value="">-</option></select>
+      </div>
+      <div class="fg" style="min-width:140px">
+        <label>Hasta</label>
+        <select id="sel-hasta"><option value="">-</option></select>
+      </div>
+    </div>
+
+    <button class="btn bp bsm" onclick="loadDash360()">↺ Consultar</button>
+    <span id="dash-fecha-label" style="font-size:12.5px;color:var(--muted);align-self:center;font-weight:500;"></span>
+  </div>
+
+  <div id="global-kpis" class="stats">
+    <div class="empty" style="grid-column:1/-1">Cargando...</div>
+  </div>
+
+  <div id="tb-grid" class="tb-grid">
+    <div class="empty">Cargando tiendas...</div>
+  </div>
+
+  <div id="detalle-section" style="display:none;margin-top:18px;">
+    <div class="card">
+      <div class="ch" id="detalle-titulo">Detalle ventas
+        <button class="btn bo bsm" style="margin-left:auto" onclick="cerrarDetalle()">✕ Cerrar</button>
+      </div>
+      <div class="cb">
+        <div class="sb">
+          <input type="text" id="detalle-search" placeholder="Buscar cliente, producto..." oninput="filtrarDetalle()" style="max-width:300px">
+        </div>
+        <div class="wrap" id="detalle-tabla"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ TIENDAS ══════════════════════════════════════════ -->
+<div id="tab-tiendas" style="display:none">
+
+  <!-- URL de la app vendedores -->
+  <div style="background:linear-gradient(135deg,#dbeafe,#eff6ff);border:1.5px solid #93c5fd;border-radius:var(--r-lg);padding:16px 20px;margin-bottom:18px;">
+    <div style="font-size:12px;font-weight:700;color:#1e40af;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">ℹ Cómo conectar el script de ventas por tienda</div>
+    <ol style="font-size:12px;color:#374151;margin:0;padding-left:18px;line-height:1.9">
+      <li>Registra la tienda → se crea automáticamente un archivo <strong>VENTAS</strong> en tu Drive.</li>
+      <li>Abre ese archivo → <strong>Extensiones → Apps Script</strong> → pega el código VENTAS_Code_v3.gs y Vendedor.html.</li>
+      <li>En Apps Script → <strong>Configuración del proyecto → Propiedades del script</strong> → agrega:<br>
+          <code style="background:#e0e7ff;padding:1px 6px;border-radius:4px;font-family:monospace">DASHBOARD_ID</code> =
+          <code id="dash-id-text" style="background:#e0e7ff;padding:1px 6px;border-radius:4px;font-family:monospace;word-break:break-all">cargando...</code>
+          <button class="btn bo bsm" onclick="copiarDashId()" style="font-size:11px;padding:3px 8px;margin-left:6px">Copiar ID</button>
+      </li>
+      <li>Implementa como <strong>Web App</strong>: ejecutar como <em>Yo</em>, acceso <em>Cualquier persona</em>.</li>
+      <li>Copia la URL de la app y pégala en el campo <strong>"URL App"</strong> de cada tienda abajo.</li>
+    </ol>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;">
+    <div>
+      <div style="font-weight:700;font-size:15px;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;">
+        Tiendas conectadas
+        <button class="btn bo bsm" style="margin-left:10px" onclick="loadTiendas()">↺</button>
+      </div>
+      <div id="tiendas-lista"><div class="empty">Cargando...</div></div>
+    </div>
+
+    <div class="create-box">
+      <div class="create-title">➕ Registrar Tienda</div>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.55">
+        Registra la tienda aquí. El sistema le asigna un ID automático (T001, T002…). Luego agrega los vendedores con su correo Google para que puedan acceder a la app.
+      </p>
+      <div class="fg" style="margin-bottom:16px">
+        <label>Nombre de la tienda *</label>
+        <input type="text" id="ntn" placeholder="Ej: Lima Norte" maxlength="60">
+      </div>
+      <button class="btn bp" id="btn-crear" onclick="registrarTienda()">➕ Registrar Tienda</button>
+      <div id="res-creacion" style="margin-top:12px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ VENDEDORES ══════════════════════════════════════ -->
+<div id="tab-vendedores" style="display:none">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;">
+    <div>
+      <div style="font-weight:700;font-size:15px;color:var(--navy);margin-bottom:14px">👤 Vendedores por tienda</div>
+      <div class="fg" style="margin-bottom:14px">
+        <label>Seleccionar tienda</label>
+        <select id="vend-tienda-sel" onchange="loadVendedores()">
+          <option value="">— Selecciona una tienda —</option>
+        </select>
+      </div>
+      <div id="vend-lista"><div class="empty">Selecciona una tienda</div></div>
+    </div>
+
+    <div class="create-box">
+      <div class="create-title">➕ Agregar Vendedor</div>
+      <div class="fg" style="margin-bottom:14px">
+        <label>Tienda *</label>
+        <select id="vend-tienda-add">
+          <option value="">— Selecciona —</option>
+        </select>
+      </div>
+      <div class="fg" style="margin-bottom:14px">
+        <label>Nombre del Vendedor *</label>
+        <input type="text" id="vend-nombre" placeholder="Ej: María González" maxlength="60">
+      </div>
+      <div class="fg" style="margin-bottom:16px">
+        <label>Correo Google de la Vendedora *</label>
+        <input type="email" id="vend-correo" placeholder="Ej: maria@gmail.com" maxlength="100">
+      </div>
+      <button class="btn bp" id="btn-add-vend" onclick="agregarVendedor()">➕ Agregar Vendedor</button>
+      <div id="res-vend" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ INVENTARIO ═══════════════════════════════════════ -->
+<div id="tab-inv" style="display:none">
+  <div class="card" style="margin-bottom:14px">
+    <div class="cb" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <span style="font-size:12px;font-weight:700;color:var(--navy)">Inventario Global — compartido por todas las tiendas</span>
+      <button class="btn bo bsm" style="margin-left:auto" onclick="loadInv()">↺ Actualizar</button>
+    </div>
+  </div>
+  <div id="inv-content">
+    <div id="inv-stats" class="stats"></div>
+    <div id="inv-alerts" class="alerts"></div>
+    <div class="card">
+      <div class="ch">Catálogo de Productos</div>
+      <div class="cb">
+        <div class="sb">
+          <input type="text" id="search-inv" placeholder="🔍 Buscar producto..." oninput="filterInv()">
+        </div>
+        <div class="wrap"><div id="tabla-inv"><div class="empty">Cargando...</div></div></div>
+      </div>
+    </div>
+    <div class="card" style="max-width:560px">
+      <div class="ch">Agregar Producto al Catálogo Global</div>
+      <div class="cb">
+        <div class="form-grid">
+          <div class="fg full"><label>Nombre *</label>
+            <input type="text" id="add-nombre" placeholder="Nombre del producto" maxlength="80">
+          </div>
+          <div class="fg"><label>Categoría</label>
+            <input type="text" id="add-cat" maxlength="40">
+          </div>
+          <div class="fg"><label>Stock Inicial *</label>
+            <input type="number" id="add-stock" min="0" value="0">
+          </div>
+          <div class="fg"><label>Precio Costo S/</label>
+            <input type="number" id="add-costo" step="0.01" min="0" placeholder="0.00">
+          </div>
+          <div class="fg"><label>Precio Venta S/ *</label>
+            <input type="number" id="add-venta" step="0.01" min="0" placeholder="0.00">
+          </div>
+        </div>
+        <button class="btn bp" id="btn-add" onclick="addProducto()" style="margin-top:14px">Agregar Producto</button>
+        <div id="res-add-prod" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ REABASTECER ════════════════════════════════════ -->
+<div id="tab-reab" style="display:none">
+  <div class="card" style="margin-bottom:14px">
+    <div class="cb" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <span style="font-size:12px;font-weight:700;color:var(--navy)">Inventario Global — los cambios afectan a todas las tiendas</span>
+      <button class="btn bo bsm" style="margin-left:auto" onclick="loadSelects()">↺ Actualizar</button>
+    </div>
+  </div>
+  <div id="reab-content">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;">
+      <div class="card">
+        <div class="ch">Registrar Ingreso de Mercancía</div>
+        <div class="cb">
+          <div class="fg" style="margin-bottom:12px"><label>Producto *</label>
+            <select id="reb-prod"><option value="">— Selecciona —</option></select>
+          </div>
+          <div class="form-grid">
+            <div class="fg"><label>Cantidad *</label>
+              <input type="number" id="reb-cant" min="1" placeholder="0">
+            </div>
+            <div class="fg"><label>Stock actual</label>
+              <input type="text" id="reb-actual" readonly style="background:#fafbfd;color:var(--muted)">
+            </div>
+          </div>
+          <button class="btn ba" id="btn-reb" onclick="reabast()" style="margin-top:14px">Registrar Ingreso</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch">Actualizar Precios</div>
+        <div class="cb">
+          <div class="fg" style="margin-bottom:12px"><label>Producto *</label>
+            <select id="pp-prod"><option value="">— Selecciona —</option></select>
+          </div>
+          <div class="form-grid">
+            <div class="fg"><label>Precio Costo</label>
+              <input type="number" id="pp-costo" step="0.01" min="0" placeholder="Sin cambio">
+            </div>
+            <div class="fg"><label>Precio Venta</label>
+              <input type="number" id="pp-venta" step="0.01" min="0" placeholder="Sin cambio">
+            </div>
+          </div>
+          <button class="btn bp" onclick="updPrecio()" style="margin-top:14px">Guardar Precios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ REPORTE VENDEDORES ═══════════════════════════════ -->
+<div id="tab-reporte" style="display:none">
+  <div class="card" style="max-width:680px;margin-bottom:18px">
+    <div class="ch">📊 Generar Reporte por Vendedor</div>
+    <div class="cb">
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="fg">
+          <label>Tienda</label>
+          <select id="rep-tienda">
+            <option value="TODAS">— Todas las tiendas —</option>
+          </select>
+        </div>
+        <div class="fg"></div>
+        <div class="fg">
+          <label>Fecha Desde *</label>
+          <select id="rep-desde"><option value="">— Selecciona —</option></select>
+        </div>
+        <div class="fg">
+          <label>Fecha Hasta</label>
+          <select id="rep-hasta"><option value="">Igual al inicio</option></select>
+        </div>
+      </div>
+      <button class="btn bp" id="btn-rep" onclick="generarReporte()">📊 Generar Reporte</button>
+      <div id="res-reporte" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ COBROS PENDIENTES ════════════════════════════════ -->
+<div id="tab-cobros" style="display:none">
+  <div class="card" style="max-width:680px;margin-bottom:18px">
+    <div class="ch">💰 Reporte de Cobros Pendientes</div>
+    <div class="cb">
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.55">
+        Lista todas las ventas con saldo pendiente. Días en rojo = más de 30 días sin saldar. El reporte se genera como hoja en este Dashboard y se puede descargar como Excel.
+      </p>
+      <div class="form-grid" style="margin-bottom:14px">
+        <div class="fg">
+          <label>Tienda</label>
+          <select id="cob-tienda">
+            <option value="TODAS">— Todas las tiendas —</option>
+          </select>
+        </div>
+        <div class="fg"></div>
+        <div class="fg">
+          <label>Fecha Desde</label>
+          <select id="cob-desde"><option value="">Todas las fechas</option></select>
+        </div>
+        <div class="fg">
+          <label>Fecha Hasta</label>
+          <select id="cob-hasta"><option value="">Igual al inicio</option></select>
+        </div>
+      </div>
+      <button class="btn bp" id="btn-cob" onclick="generarCobros()">💰 Generar Reporte</button>
+      <div id="res-cobros" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ REPORTE ENVÍOS ══════════════════════════════════ -->
+<div id="tab-envios" style="display:none">
+  <div class="card" style="max-width:680px;margin-bottom:18px">
+    <div class="ch">📦 Reporte de Envíos</div>
+    <div class="cb">
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.55">
+        Consolida todos los pedidos del período con los datos del cliente y detalle de productos en una sola celda. Se puede generar para todas las tiendas o filtrar por una tienda específica.
+      </p>
+      <div class="form-grid" style="margin-bottom:14px">
+        <div>
+          <label class="lbl">Tienda</label>
+          <select id="env-tienda" style="width:100%">
+            <option value="">Todas las tiendas</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">Desde</label>
+          <select id="env-desde" style="width:100%">
+            <option value="">Todas las fechas</option>
+          </select>
+        </div>
+        <div>
+          <label class="lbl">Hasta</label>
+          <select id="env-hasta" style="width:100%">
+            <option value="">Igual al inicio</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn bp" id="btn-env" onclick="generarEnvios()">📦 Generar Reporte</button>
+      <div id="res-envios" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+<div id="toast"></div>
+
+<script>
+var allProductos     = [];
+var allDetalleVentas = [];
+var dashData         = null;
+var _detalleSheetId  = '';
+var tiendaColors     = ['#1a4fa0','#e53935','#16a34a','#f59e0b','#7c3aed','#0891b2'];
+
+// ─── TABS ──────────────────────────────────────────────────────
+function sw(name) {
+  var tabs = ['dash360','tiendas','vendedores','inv','reab','reporte','cobros','envios'];
+  tabs.forEach(function(t) {
+    document.getElementById('tab-'+t).style.display = (t === name) ? '' : 'none';
+    document.getElementById('tabbtn-'+t).className  = 'tab' + (t === name ? ' active' : '');
+  });
+  if (name === 'dash360')    loadDash360();
+  if (name === 'tiendas')    { loadTiendas(); cargarDashId(); }
+  if (name === 'vendedores') loadVendedoresTab();
+  if (name === 'inv')        loadInv();
+  if (name === 'reab')       loadSelects();
+  if (name === 'reporte')    cargarOpcionesReporte();
+  if (name === 'cobros')     cargarOpcionesCobros();
+  if (name === 'envios')     cargarOpcionesEnvios();
+}
+
+// ─── VENDEDORES ────────────────────────────────────────────────
+function loadVendedoresTab() {
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r.success) return;
+      var opts = r.tiendas.length
+        ? r.tiendas.map(function(t) { return '<option value="' + escapeHtml(t.sheetId) + '">' + escapeHtml(t.nombre) + '</option>'; }).join('')
+        : '';
+      ['vend-tienda-sel','vend-tienda-add'].forEach(function(id) {
+        document.getElementById(id).innerHTML = '<option value="">— Selecciona —</option>' + opts;
+      });
+    })
+    .getTodasTiendas();
+}
+
+function loadVendedores() {
+  var sel     = document.getElementById('vend-tienda-sel');
+  var sheetId = sel.value;
+  var lista   = document.getElementById('vend-lista');
+  if (!sheetId) { lista.innerHTML = '<div class="empty">Selecciona una tienda</div>'; return; }
+  lista.innerHTML = '<div class="empty"><span class="spinner" style="border-color:rgba(15,44,92,.2);border-top-color:var(--navy);"></span> Cargando...</div>';
+
+  var done  = false;
+  var timer = setTimeout(function() {
+    if (!done) lista.innerHTML = '<div class="empty">Tiempo agotado. Intenta de nuevo.</div>';
+  }, 15000);
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      done = true; clearTimeout(timer);
+      if (!r.success) { lista.innerHTML = '<div class="empty">' + escapeHtml(r.error) + '</div>'; return; }
+      if (!r.vendedores.length) { lista.innerHTML = '<div class="empty">Sin vendedores en esta tienda</div>'; return; }
+      lista.innerHTML = r.vendedores.map(function(v) {
+        var correoLabel = v.correo
+          ? '<span style="font-size:11px;color:#1d4ed8;background:#dbeafe;padding:1px 7px;border-radius:10px;margin-left:6px">' + escapeHtml(v.correo) + '</span>'
+          : '<span style="font-size:11px;color:#b45309;background:#fef3c7;padding:1px 7px;border-radius:10px;margin-left:6px">Sin correo</span>';
+        return '<div class="trow">'
+          + '<div class="trow-dot"></div>'
+          + '<div class="trow-info"><div class="trow-nombre">' + escapeHtml(v.nombre) + correoLabel + '</div>'
+          + '<div class="trow-meta">' + escapeHtml(v.id) + '</div></div>'
+          + '<button class="btn bo bsm" onclick="quitarVendedor(\'' + escapeJs(sheetId) + '\',\'' + escapeJs(v.id) + '\')">Quitar</button>'
+          + '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) {
+      done = true; clearTimeout(timer);
+      lista.innerHTML = '<div class="empty">Error: ' + escapeHtml(e.message) + '</div>';
+    })
+    .getVendedoresDeTienda(sheetId);
+}
+
+function agregarVendedor() {
+  var sheetId = document.getElementById('vend-tienda-add').value;
+  var nombre  = document.getElementById('vend-nombre').value.trim();
+  var correo  = document.getElementById('vend-correo').value.trim().toLowerCase();
+  var res     = document.getElementById('res-vend');
+
+  if (!sheetId)            { toast('Selecciona una tienda', 'error'); return; }
+  if (!nombre)             { toast('Ingresa el nombre', 'error'); return; }
+  if (nombre.length < 2)   { toast('Nombre demasiado corto', 'error'); return; }
+  if (!correo)             { toast('Ingresa el correo Google de la vendedora', 'error'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { toast('Correo inválido', 'error'); return; }
+
+  var btn = document.getElementById('btn-add-vend');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Agregando...';
+
+  var done  = false;
+  var timer = setTimeout(function() {
+    if (!done) { btn.disabled = false; btn.textContent = '➕ Agregar Vendedor'; res.innerHTML = '<div class="al danger">Tiempo agotado</div>'; }
+  }, 15000);
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      done = true; clearTimeout(timer);
+      btn.disabled = false; btn.textContent = '➕ Agregar Vendedor';
+      if (!r.success) { res.innerHTML = '<div class="al danger">' + escapeHtml(r.error) + '</div>'; return; }
+      res.innerHTML = '<div class="al success">✓ ' + escapeHtml(nombre) + ' (' + escapeHtml(correo) + ') agregado</div>';
+      document.getElementById('vend-nombre').value = '';
+      document.getElementById('vend-correo').value = '';
+      if (document.getElementById('vend-tienda-sel').value === sheetId) loadVendedores();
+    })
+    .withFailureHandler(function(e) {
+      done = true; clearTimeout(timer);
+      btn.disabled = false; btn.textContent = '➕ Agregar Vendedor';
+      res.innerHTML = '<div class="al danger">' + escapeHtml(e.message) + '</div>';
+    })
+    .agregarVendedorAStore(sheetId, nombre, correo);
+}
+
+function quitarVendedor(sheetId, vendedorId) {
+  if (!confirm('¿Quitar este vendedor?')) return;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r.success) { toast(r.error, 'error'); return; }
+      toast('Vendedor desactivado', 'success');
+      loadVendedores();
+    })
+    .withFailureHandler(function(e) { toast(e.message, 'error'); })
+    .desactivarVendedorEnStore(sheetId, vendedorId);
+}
+
+// ─── DASHBOARD 360 ─────────────────────────────────────────────
+function toggleModoFecha() {
+  var modo = document.getElementById('modo-fecha').value;
+  document.getElementById('filtro-exacta').style.display = modo === 'exacta' ? '' : 'none';
+  document.getElementById('filtro-rango').style.display  = modo === 'rango'  ? 'flex' : 'none';
+}
+
+function loadDash360() {
+  var modo = document.getElementById('modo-fecha').value;
+  var params;
+
+  if (modo === 'exacta') {
+    params = document.getElementById('sel-fecha-exacta').value || '';
+  } else if (modo === 'rango') {
+    var desde = document.getElementById('sel-desde').value;
+    var hasta = document.getElementById('sel-hasta').value;
+    params = { desde: desde, hasta: hasta };
+  } else {
+    params = '';
+  }
+
+  document.getElementById('global-kpis').innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="spinner" style="border-color:rgba(15,44,92,.2);border-top-color:var(--navy);"></span> Cargando KPIs...</div>';
+  document.getElementById('tb-grid').innerHTML = '<div class="empty">Consultando tiendas...</div>';
+  document.getElementById('detalle-section').style.display = 'none';
+
+  google.script.run
+    .withSuccessHandler(renderDash360)
+    .withFailureHandler(function(e) { toast(e.message, 'error'); })
+    .getDashboard360(params);
+}
+
+function cargarOpcionesFecha() {
+  // Recolectar TODAS las hojas DD-Mmm de todas las tiendas (no solo la primera)
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) return;
+      var hojas = r.hojas || [];
+      var opts  = hojas.map(function(h) { return '<option value="' + escapeHtml(h) + '">' + escapeHtml(h) + '</option>'; }).join('');
+      ['sel-fecha-exacta','sel-desde','sel-hasta'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.innerHTML = '<option value="">-</option>' + opts;
+      });
+    })
+    .getHojasDeTodasLasTiendas();
+}
+
+// FIX: UNA SOLA versión de renderDash360 (en el original había dos definiciones,
+// la segunda usaba d.fecha que no existe en el backend).
+function renderDash360(d) {
+  if (!d.success) { toast(d.error, 'error'); return; }
+  dashData = d;
+
+  document.getElementById('dash-fecha-label').textContent = '📅 ' + (d.label || '');
+
+  var g = d.global;
+  document.getElementById('global-kpis').innerHTML =
+    '<div class="stat info"><div class="sv">S/ ' + fmt(g.totalVentas)    + '</div><div class="sl">Total Ventas Global</div></div>' +
+    '<div class="stat bad"><div class="sv">S/ '  + fmt(g.saldoPendiente) + '</div><div class="sl">Saldo Pendiente Global</div></div>' +
+    '<div class="stat ok"><div class="sv">'      + g.totalRegistros      + '</div><div class="sl">Registros Totales</div></div>' +
+    '<div class="stat"><div class="sv">'         + d.tiendas.length      + '</div><div class="sl">Tiendas Activas</div></div>';
+
+  if (d.noTiendas) {
+    document.getElementById('tb-grid').innerHTML =
+      '<div class="empty"><div class="empty-icon">🏪</div>No hay tiendas registradas. Ve a la pestaña <strong>🏪 Tiendas</strong> para crear una.</div>';
+    return;
+  }
+
+  document.getElementById('tb-grid').innerHTML = d.tiendas.map(function(t, idx) {
+    var color = tiendaColors[idx % tiendaColors.length];
+    if (t.error) {
+      return '<div class="tc">'
+        + '<div class="tc-header"><div class="tc-dot" style="background:' + color + '"></div><div class="tc-nombre">' + escapeHtml(t.tienda) + '</div></div>'
+        + '<div class="tc-error">' + escapeHtml(t.error) + '</div>'
+        + '</div>';
+    }
+
+    if (!t.totalRegistros) {
+      return '<div class="tc">'
+        + '<div class="tc-header"><div class="tc-dot" style="background:' + color + '"></div>'
+        + '<div class="tc-nombre">' + escapeHtml(t.tienda) + '</div>'
+        + '<a class="tc-url" href="' + escapeHtml(t.url) + '" target="_blank">Abrir Sheet</a></div>'
+        + '<div class="tc-sin">Sin ventas en el periodo</div>'
+        + '<button class="btn bo bsm" style="margin-top:12px;width:100%" onclick="verDetalleVentas(\'' + escapeJs(t.tienda) + '\',\'' + escapeJs(t.sheetId) + '\')">Ver detalle</button>'
+        + '</div>';
+    }
+
+    var vendHtml = t.vendedores.slice(0, 4).map(function(v) {
+      return '<tr><td>' + escapeHtml(v.vendedor) + '</td><td style="font-weight:700">' + v.registros + '</td><td class="mono" style="color:var(--success)">S/ ' + fmt(v.total) + '</td></tr>';
+    }).join('');
+
+    var prodHtml = t.topProductos.slice(0, 3).map(function(p) {
+      return '<tr><td>' + escapeHtml(p.nombre.substring(0, 22)) + '</td><td style="font-weight:700">' + p.cantidad + ' uds</td></tr>';
+    }).join('');
+
+    var stockAlert = t.stockAlertas > 0
+      ? '<div style="background:var(--warning-bg);color:#b45309;padding:7px 11px;border-radius:6px;font-size:11px;margin-bottom:12px;font-weight:500">⚠ Stock bajo en ' + t.stockAlertas + ' producto(s)</div>'
+      : '';
+
+    return '<div class="tc">'
+      + '<div class="tc-header"><div class="tc-dot" style="background:' + color + '"></div>'
+      + '<div class="tc-nombre">' + escapeHtml(t.tienda) + '</div>'
+      + '<a class="tc-url" href="' + escapeHtml(t.url) + '" target="_blank">Abrir Sheet</a></div>'
+      + stockAlert
+      + '<div class="tc-kpis">'
+      + '<div class="kpi"><div class="kpiv">S/ ' + fmt(t.totalVentas) + '</div><div class="kpil">Total vendido</div></div>'
+      + '<div class="kpi"><div class="kpiv red">S/ ' + fmt(t.saldoPendiente) + '</div><div class="kpil">Saldo pendiente</div></div>'
+      + '<div class="kpi"><div class="kpiv">' + t.totalRegistros + '</div><div class="kpil">Registros</div></div>'
+      + '<div class="kpi"><div class="kpiv" style="font-size:13px"><span class="tag tok">P:' + t.ventasPagadas + '</span> <span class="tag twarn">N:' + t.ventasNotif + '</span></div><div class="kpil">Estados</div></div>'
+      + '</div>'
+      + (t.vendedores.length ? '<div class="tc-section">Vendedores</div><table class="mini-table" style="margin-bottom:12px"><tr><th>Vendedor</th><th>Ventas</th><th>Total</th></tr>' + vendHtml + '</table>' : '')
+      + (t.topProductos.length ? '<div class="tc-section">Top productos</div><table class="mini-table"><tr><th>Producto</th><th>Cant.</th></tr>' + prodHtml + '</table>' : '')
+      + '<button class="btn bo bsm" style="margin-top:14px;width:100%" onclick="verDetalleVentas(\'' + escapeJs(t.tienda) + '\',\'' + escapeJs(t.sheetId) + '\')">Ver detalle de ventas</button>'
+      + '</div>';
+  }).join('');
+}
+
+// ─── DETALLE VENTAS DE UNA TIENDA ─────────────────────────────
+// FIX: ahora respeta el modo seleccionado (hoy / fecha exacta / rango)
+function verDetalleVentas(nombreTienda, sheetId) {
+  _detalleSheetId = sheetId;
+  document.getElementById('detalle-titulo').innerHTML =
+    '📋 Ventas — ' + escapeHtml(nombreTienda) +
+    ' <button class="btn bo bsm" style="margin-left:auto" onclick="cerrarDetalle()">✕ Cerrar</button>';
+  document.getElementById('detalle-section').style.display = '';
+  document.getElementById('detalle-tabla').innerHTML = '<div class="empty"><span class="spinner" style="border-color:rgba(15,44,92,.2);border-top-color:var(--navy);"></span> Cargando ventas...</div>';
+  document.getElementById('detalle-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  var modo  = document.getElementById('modo-fecha').value;
+  var fecha = '';
+  var desde = '';
+  var hasta = '';
+
+  if (modo === 'exacta') {
+    fecha = document.getElementById('sel-fecha-exacta').value || '';
+  } else if (modo === 'rango') {
+    desde = document.getElementById('sel-desde').value;
+    hasta = document.getElementById('sel-hasta').value;
+  }
+
+  function handler(r) {
+    if (!r.success) {
+      document.getElementById('detalle-tabla').innerHTML = '<div class="empty">⚠ ' + escapeHtml(r.error) + '</div>';
+      return;
+    }
+    allDetalleVentas = r.ventas;
+    renderDetalleTabla(r.ventas);
+  }
+
+  if (modo === 'rango' && desde) {
+    google.script.run
+      .withSuccessHandler(handler)
+      .withFailureHandler(function(e) { document.getElementById('detalle-tabla').innerHTML = '<div class="empty">Error: ' + escapeHtml(e.message) + '</div>'; })
+      .getVentasDeStoreEnRango(sheetId, desde, hasta);
+  } else {
+    google.script.run
+      .withSuccessHandler(handler)
+      .withFailureHandler(function(e) { document.getElementById('detalle-tabla').innerHTML = '<div class="empty">Error: ' + escapeHtml(e.message) + '</div>'; })
+      .getVentasDeStore(sheetId, fecha);
+  }
+}
+
+function filtrarDetalle() {
+  var q = document.getElementById('detalle-search').value.toLowerCase();
+  var f = allDetalleVentas.filter(function(v) { return JSON.stringify(v).toLowerCase().indexOf(q) !== -1; });
+  renderDetalleTabla(f);
+}
+
+function _agruparDetalleVentas(ventas) {
+  var map = {}, orden = [];
+  for (var i = 0; i < ventas.length; i++) {
+    var v = ventas[i];
+    var baseId = String(v.id).replace(/-\d{2}$/, '');
+    if (!map[baseId]) {
+      map[baseId] = {
+        baseId: baseId, hoja: v._hoja || v.hoja || '',
+        row: v.row, hora: v.hora, vendedor: v.vendedor,
+        cliente: v.cliente, telefono: v.telefono,
+        abono: v.abono, saldo: v.saldo, numOp: v.numOp, estado: v.estado,
+        totalVenta: 0, productos: []
+      };
+      orden.push(baseId);
+    }
+    var g = map[baseId];
+    g.productos.push({ nombre: v.producto, cantidad: v.cantidad, precio: v.precio, total: v.total });
+    g.totalVenta += Number(v.total) || 0;
+    if (String(v.id).slice(-3) === '-01') {
+      g.row = v.row; g.abono = v.abono; g.saldo = v.saldo;
+      g.numOp = v.numOp; g.estado = v.estado;
+    }
+  }
+  var res = [];
+  for (var k = 0; k < orden.length; k++) res.push(map[orden[k]]);
+  return res;
+}
+
+function renderDetalleTabla(ventas) {
+  if (!ventas.length) { document.getElementById('detalle-tabla').innerHTML = '<div class="empty">Sin registros</div>'; return; }
+  var grupos = _agruparDetalleVentas(ventas);
+  var conHoja = ventas.length && (ventas[0]._hoja || ventas[0].hoja);
+  var rows = grupos.map(function(g) {
+    var estTag = g.estado === 'P' ? '<span class="tag tok">P</span>'
+              : g.estado === 'N' ? '<span class="tag twarn">N</span>'
+              : '<span class="tag tgray">—</span>';
+    var prodTxt = g.productos.map(function(p) {
+      return escapeHtml(p.nombre) + ' x' + p.cantidad;
+    }).join('<br>');
+    return '<tr>'
+      + (conHoja ? '<td class="mono" style="color:var(--muted)">' + escapeHtml(g.hoja) + '</td>' : '')
+      + '<td class="mono">' + escapeHtml(g.hora) + '</td>'
+      + '<td>' + escapeHtml(g.vendedor) + '</td>'
+      + '<td><strong>' + escapeHtml(g.cliente) + '</strong>' + (g.telefono ? '<br><span style="font-size:11px;color:var(--muted)">' + escapeHtml(g.telefono) + '</span>' : '') + '</td>'
+      + '<td style="font-size:12px">' + prodTxt + '</td>'
+      + '<td class="mono" style="font-weight:700">S/ ' + fmtN(g.totalVenta) + '</td>'
+      + '<td class="mono">S/ ' + fmtN(g.abono) + '</td>'
+      + '<td class="mono" style="color:var(--danger)">S/ ' + fmtN(g.saldo) + '</td>'
+      + '<td class="mono" style="color:var(--muted)">' + escapeHtml(g.numOp || '—') + '</td>'
+      + '<td>' + estTag + '</td>'
+      + '<td>' + (g.estado === 'P'
+          ? '<span style="font-size:11px;color:var(--muted)" title="Las ventas pagadas no se pueden eliminar">🔒 Pagada</span>'
+          : '<button class="btn bo bsm" style="color:#dc2626;border-color:#fca5a5;white-space:nowrap" onclick="confirmarEliminarVenta(\'' + escapeJs(_detalleSheetId) + '\',\'' + escapeJs(g.hoja) + '\',\'' + escapeJs(g.baseId) + '\')">Eliminar</button>'
+        ) + '</td>'
+      + '</tr>';
+  }).join('');
+  document.getElementById('detalle-tabla').innerHTML =
+    '<table><thead><tr>'
+    + (conHoja ? '<th>Hoja</th>' : '')
+    + '<th>Hora</th><th>Vendedor</th><th>Cliente</th><th>Productos</th>'
+    + '<th>Total</th><th>Abono</th><th>Saldo</th><th>Nro. Op.</th><th>Estado</th><th></th>'
+    + '</tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+function confirmarEliminarVenta(sheetId, hoja, baseId) {
+  if (!confirm('¿Eliminar la venta ' + baseId + ' de la hoja ' + hoja + '?\nSe eliminarán los abonos y se restituirá el stock.')) return;
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) { toast('Error: ' + (r ? r.error : 'sin respuesta'), 'error'); return; }
+      toast('Venta ' + baseId + ' eliminada (' + r.filasEliminadas + ' fila(s))', 'success');
+      allDetalleVentas = allDetalleVentas.filter(function(v) {
+        return String(v.id).replace(/-\d{2}$/, '') !== String(baseId);
+      });
+      renderDetalleTabla(allDetalleVentas);
+    })
+    .withFailureHandler(function(e) { toast('Error: ' + e.message, 'error'); })
+    .eliminarVenta(sheetId, hoja, baseId);
+}
+
+function cerrarDetalle() { document.getElementById('detalle-section').style.display = 'none'; }
+
+// ─── TIENDAS ───────────────────────────────────────────────────
+function cargarDashId() {
+  google.script.run
+    .withSuccessHandler(function(id) {
+      var el = document.getElementById('dash-id-text');
+      if (el) el.textContent = id || '(no disponible)';
+    })
+    .withFailureHandler(function(){})
+    .getDashboardId();
+}
+
+function guardarUrlTienda(tiendaId) {
+  var input = document.getElementById('url-tienda-' + tiendaId);
+  var url   = input ? input.value.trim() : '';
+  if (!url) { toast('Ingresa la URL primero', 'error'); return; }
+  google.script.run
+    .withSuccessHandler(function(r) {
+      toast(r.success ? '✓ URL guardada para ' + tiendaId : r.error, r.success ? 'success' : 'error');
+    })
+    .withFailureHandler(function(e) { toast(e.message, 'error'); })
+    .setVendorAppUrlDeTienda(tiendaId, url);
+}
+
+function copiarUrlTienda(tiendaId) {
+  var input = document.getElementById('url-tienda-' + tiendaId);
+  var url   = input ? input.value.trim() : '';
+  if (!url) { toast('No hay URL configurada', 'error'); return; }
+  navigator.clipboard.writeText(url).then(function() {
+    toast('✓ URL copiada', 'success');
+  }).catch(function() { toast('Copia manualmente: ' + url, 'info'); });
+}
+
+function guardarVendorUrl() {
+  var url = document.getElementById('vendor-app-url') ? document.getElementById('vendor-app-url').value.trim() : '';
+  var res = document.getElementById('res-vendor-url');
+  if (!url) { if(res) res.innerHTML = '<span style="color:var(--danger)">Ingresa la URL primero</span>'; return; }
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if(res) res.innerHTML = r.success
+        ? '<span style="color:var(--success)">✓ URL guardada</span>'
+        : '<span style="color:var(--danger)">' + escapeHtml(r.error) + '</span>';
+    })
+    .withFailureHandler(function(e) { if(res) res.innerHTML = '<span style="color:var(--danger)">' + escapeHtml(e.message) + '</span>'; })
+    .setVendorAppUrl(url);
+}
+
+function loadTiendas() {
+  document.getElementById('tiendas-lista').innerHTML = '<div class="empty"><span class="spinner" style="border-color:rgba(15,44,92,.2);border-top-color:var(--navy);"></span> Cargando...</div>';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r.success) { toast(r.error, 'error'); return; }
+      if (!r.tiendas.length) {
+        document.getElementById('tiendas-lista').innerHTML = '<div class="empty"><div class="empty-icon">🏪</div>Sin tiendas. Crea la primera →</div>';
+        return;
+      }
+      document.getElementById('tiendas-lista').innerHTML = r.tiendas.map(function(t, i) {
+        var sheetLink = t.ventasSheetId
+          ? ' · <a href="https://docs.google.com/spreadsheets/d/' + escapeHtml(t.ventasSheetId) + '" target="_blank" style="color:var(--blue)">Abrir Sheet VENTAS</a>'
+          : '';
+        return '<div class="trow" style="flex-wrap:wrap">'
+          + '<div class="trow-dot" style="background:' + tiendaColors[i % tiendaColors.length] + '"></div>'
+          + '<div class="trow-info"><div class="trow-nombre">' + escapeHtml(t.nombre) + '</div>'
+          + '<div class="trow-meta">' + escapeHtml(t.id) + ' · ' + escapeHtml(t.fecha) + sheetLink + '</div></div>'
+          + '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;width:100%;padding:8px 0 0 22px">'
+          + '<span style="font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap">URL App:</span>'
+          + '<input type="text" id="url-tienda-' + escapeHtml(t.id) + '" value="' + escapeHtml(t.vendorUrl||'') + '" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1;min-width:220px;font-size:11px;font-family:\'JetBrains Mono\',monospace;padding:6px 10px">'
+          + '<button class="btn bp bsm" onclick="guardarUrlTienda(\'' + escapeHtml(t.id) + '\')">Guardar</button>'
+          + '<button class="btn bo bsm" onclick="copiarUrlTienda(\'' + escapeHtml(t.id) + '\')">Copiar</button>'
+          + '</div>'
+          + '</div>';
+      }).join('');
+    })
+    .withFailureHandler(function(e) { toast(e.message, 'error'); })
+    .getTodasTiendas();
+}
+
+function registrarTienda() {
+  var nombre = document.getElementById('ntn').value.trim();
+  if (!nombre)           { toast('Nombre obligatorio', 'error'); return; }
+  if (nombre.length < 2) { toast('Nombre demasiado corto', 'error'); return; }
+  var btn = document.getElementById('btn-crear');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Registrando...';
+  document.getElementById('res-creacion').innerHTML = '';
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      btn.disabled = false; btn.innerHTML = '➕ Registrar Tienda';
+      if (!r.success) {
+        document.getElementById('res-creacion').innerHTML = '<div class="al danger" style="margin-top:4px">⚠ ' + escapeHtml(r.error) + '</div>';
+        return;
+      }
+      var sheetLink = r.ventasUrl
+        ? ' &nbsp;<a href="' + escapeHtml(r.ventasUrl) + '" target="_blank" style="color:var(--blue);font-weight:600">Abrir Sheet VENTAS →</a>'
+        : '';
+      document.getElementById('res-creacion').innerHTML =
+        '<div class="al success">✓ Tienda <strong>' + escapeHtml(r.nombre) + '</strong> creada — ID: <strong>' + escapeHtml(r.id) + '</strong>' + sheetLink
+        + '<br><span style="font-size:11px;color:var(--muted)">Siguiente paso: abre el Sheet VENTAS, instala el script, agrega DASHBOARD_ID y despliega la Web App. Luego pega la URL en el campo de la tienda.</span>'
+        + '</div>';
+      document.getElementById('ntn').value = '';
+      loadTiendas();
+      loadInvTiendas();
+      cargarOpcionesFecha();
+    })
+    .withFailureHandler(function(e) {
+      btn.disabled = false; btn.innerHTML = '➕ Registrar Tienda';
+      document.getElementById('res-creacion').innerHTML = '<div class="al danger">' + escapeHtml(e.message) + '</div>';
+    })
+    .registrarTienda(nombre);
+}
+
+// ─── INVENTARIO ────────────────────────────────────────────────
+function loadInvTiendas() {
+  // Solo poblamos los selects de vendedores — inventario ya no filtra por tienda
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r.success) return;
+    var opts = r.tiendas.map(function(t) { return '<option value="' + escapeHtml(t.sheetId) + '">' + escapeHtml(t.nombre) + '</option>'; }).join('');
+    ['vend-tienda-sel','vend-tienda-add'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.innerHTML = '<option value="">— Selecciona —</option>' + opts;
+    });
+  }).getTodasTiendas();
+}
+
+function loadInv() {
+  document.getElementById('tabla-inv').innerHTML = '<div class="empty"><span class="spinner" style="border-color:rgba(15,44,92,.2);border-top-color:var(--navy);"></span> Cargando inventario...</div>';
+  document.getElementById('inv-stats').innerHTML = '';
+  document.getElementById('inv-alerts').innerHTML = '';
+
+  var done  = false;
+  var timer = setTimeout(function() {
+    if (!done) document.getElementById('tabla-inv').innerHTML = '<div class="empty" style="color:var(--danger)">Tiempo agotado. Intenta de nuevo.</div>';
+  }, 20000);
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      done = true; clearTimeout(timer);
+      if (!r || !r.success) {
+        document.getElementById('tabla-inv').innerHTML = '<div class="empty" style="color:var(--danger)">Error: ' + escapeHtml(r ? r.error : 'sin respuesta') + '</div>';
+        return;
+      }
+      allProductos = r.productos || [];
+      if (!allProductos.length) {
+        document.getElementById('tabla-inv').innerHTML = '<div class="empty"><div class="empty-icon">📦</div>El catálogo está vacío. Agrega el primer producto abajo.</div>';
+        return;
+      }
+      renderInvStats({
+        resumen: {
+          totalProductos:  allProductos.length,
+          sinStock:        allProductos.filter(function(p) { return p.stockDisponible <= 0; }).length,
+          stockBajo:       allProductos.filter(function(p) { return p.stockDisponible > 0 && p.stockDisponible <= 5; }).length,
+          stockOk:         allProductos.filter(function(p) { return p.stockDisponible > 5; }).length,
+          valorInventario: allProductos.reduce(function(s, p) { return s + (p.precioCosto * p.stockDisponible); }, 0),
+          totalVendido:    allProductos.reduce(function(s, p) { return s + p.vendido; }, 0)
+        },
+        alertas: allProductos.filter(function(p) { return p.stockDisponible <= 5; }).map(function(p) {
+          return { tipo: p.stockDisponible <= 0 ? 'danger' : 'warning',
+                   msg: (p.stockDisponible <= 0 ? '⚠ SIN STOCK: ' : 'Stock bajo (' + p.stockDisponible + ' uds): ') + p.nombre };
+        })
+      });
+      renderTablaInv(allProductos);
+    })
+    .withFailureHandler(function(e) {
+      done = true; clearTimeout(timer);
+      document.getElementById('tabla-inv').innerHTML = '<div class="empty" style="color:var(--danger)">Error: ' + escapeHtml(e.message) + '</div>';
+    })
+    .getProductosDeTienda('');
+}
+
+function renderInvStats(data) {
+  var r = data.resumen;
+  document.getElementById('inv-stats').innerHTML =
+    '<div class="stat info"><div class="sv">' + r.totalProductos + '</div><div class="sl">Productos</div></div>' +
+    '<div class="stat ok"><div class="sv">'   + r.stockOk        + '</div><div class="sl">Stock OK</div></div>' +
+    '<div class="stat warn"><div class="sv">' + r.stockBajo      + '</div><div class="sl">Stock Bajo</div></div>' +
+    '<div class="stat bad"><div class="sv">'  + r.sinStock       + '</div><div class="sl">Sin Stock</div></div>' +
+    '<div class="stat"><div class="sv" style="font-size:18px">S/ ' + fmt(r.valorInventario) + '</div><div class="sl">Valor Inv.</div></div>' +
+    '<div class="stat"><div class="sv">' + r.totalVendido + '</div><div class="sl">Uds. Vendidas</div></div>';
+  document.getElementById('inv-alerts').innerHTML = (data.alertas || []).map(function(a) {
+    return '<div class="al ' + a.tipo + '">' + escapeHtml(a.msg) + '</div>';
+  }).join('');
+}
+
+function renderTablaInv(prods) {
+  if (!prods.length) { document.getElementById('tabla-inv').innerHTML = '<div class="empty">Sin resultados</div>'; return; }
+  var rows = prods.map(function(p) {
+    var cl = p.stockDisponible <= 0 ? 'tbad' : p.stockDisponible <= 5 ? 'twarn' : 'tok';
+    return '<tr>'
+      + '<td class="mono" style="color:var(--muted)">' + escapeHtml(p.id) + '</td>'
+      + '<td><strong>' + escapeHtml(p.nombre) + '</strong></td>'
+      + '<td>' + escapeHtml(p.categoria || '—') + '</td>'
+      + '<td class="mono">S/ ' + p.precioVenta.toFixed(2) + '</td>'
+      + '<td class="mono" style="color:var(--muted)">S/ ' + p.precioCosto.toFixed(2) + '</td>'
+      + '<td>' + p.stockInicial + '</td>'
+      + '<td style="color:var(--blue);font-weight:600">+' + p.reingresos + '</td>'
+      + '<td style="color:var(--muted)">' + p.vendido + '</td>'
+      + '<td><span class="tag ' + cl + '">' + p.stockDisponible + '</span></td>'
+      + '</tr>';
+  }).join('');
+  document.getElementById('tabla-inv').innerHTML =
+    '<table><thead><tr><th>ID</th><th>Nombre</th><th>Categoría</th>'
+    + '<th>P.Venta</th><th>P.Costo</th><th>Inicial</th><th>Reingresos</th><th>Vendido</th><th>Disponible</th>'
+    + '</tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+function filterInv() {
+  var q = document.getElementById('search-inv').value.toLowerCase();
+  renderTablaInv(allProductos.filter(function(p) {
+    return p.nombre.toLowerCase().indexOf(q) !== -1 || p.categoria.toLowerCase().indexOf(q) !== -1;
+  }));
+}
+
+function addProducto() {
+  var nombre  = document.getElementById('add-nombre').value.trim();
+  var venta   = document.getElementById('add-venta').value;
+  var costo   = document.getElementById('add-costo').value;
+  var stock   = document.getElementById('add-stock').value;
+  var resEl   = document.getElementById('res-add-prod');
+
+  if (!nombre)                           { toast('El nombre es obligatorio', 'error'); return; }
+  if (nombre.length < 2)                 { toast('El nombre es muy corto', 'error'); return; }
+  if (!venta || parseFloat(venta) <= 0)  { toast('El precio de venta debe ser mayor a 0', 'error'); return; }
+  if (costo && parseFloat(costo) < 0)    { toast('El precio de costo no puede ser negativo', 'error'); return; }
+  if (stock && parseInt(stock) < 0)      { toast('El stock no puede ser negativo', 'error'); return; }
+
+  var btn = document.getElementById('btn-add');
+  btn.disabled = true; btn.textContent = 'Guardando...';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      btn.disabled = false; btn.textContent = 'Agregar Producto';
+      if (!r || !r.success) { if (resEl) resEl.innerHTML = '<div class="al danger">' + escapeHtml(r ? r.error : 'error') + '</div>'; return; }
+      if (resEl) resEl.innerHTML = '<div class="al success">✓ Producto ' + escapeHtml(r.id) + ' agregado</div>';
+      ['add-nombre','add-cat','add-costo','add-venta'].forEach(function(id) { document.getElementById(id).value = ''; });
+      document.getElementById('add-stock').value = '0';
+      loadInv();
+    })
+    .withFailureHandler(function(e) {
+      btn.disabled = false; btn.textContent = 'Agregar Producto';
+      toast(e.message, 'error');
+    })
+    .agregarProductoATienda('', {
+      nombre: nombre, categoria: document.getElementById('add-cat').value,
+      stockInicial: stock, precioCosto: costo, precioVenta: venta
+    });
+}
+
+function loadSelects() {
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success) return;
+    var opts = '<option value="">— Selecciona —</option>' + (r.productos || []).map(function(p) {
+      return '<option value="' + escapeHtml(p.nombre) + '" data-stock="' + p.stockDisponible + '">' + escapeHtml(p.nombre) + ' (' + p.stockDisponible + ' disp.)</option>';
+    }).join('');
+    document.getElementById('reb-prod').innerHTML = opts;
+    document.getElementById('pp-prod').innerHTML  = opts;
+    document.getElementById('reb-prod').onchange = function() {
+      var o = this.options[this.selectedIndex];
+      document.getElementById('reb-actual').value = o.value ? (o.getAttribute('data-stock') + ' uds') : '';
+    };
+  }).getProductosDeTienda('');
+}
+
+function reabast() {
+  var p = document.getElementById('reb-prod').value;
+  var c = document.getElementById('reb-cant').value;
+  if (!p)                     { toast('Selecciona un producto', 'error'); return; }
+  if (!c || parseInt(c) <= 0) { toast('La cantidad debe ser mayor a 0', 'error'); return; }
+  var btn = document.getElementById('btn-reb');
+  btn.disabled = true; btn.textContent = 'Registrando...';
+  google.script.run
+    .withSuccessHandler(function(r) {
+      btn.disabled = false; btn.textContent = 'Registrar Ingreso';
+      if (!r || !r.success) { toast(r ? r.error : 'error', 'error'); return; }
+      toast('+' + c + ' uds para: ' + p, 'success');
+      document.getElementById('reb-cant').value = '';
+      loadSelects();
+    })
+    .withFailureHandler(function(e) {
+      btn.disabled = false; btn.textContent = 'Registrar Ingreso';
+      toast(e.message, 'error');
+    })
+    .reabastecerEnTienda('', p, parseInt(c));
+}
+
+function updPrecio() {
+  var p  = document.getElementById('pp-prod').value;
+  var co = document.getElementById('pp-costo').value;
+  var ve = document.getElementById('pp-venta').value;
+  if (!p) { toast('Selecciona un producto', 'error'); return; }
+  if (!co && !ve)                                                { toast('Indica al menos un precio', 'error'); return; }
+  if (co && parseFloat(co) < 0)                                  { toast('Precio de costo invalido', 'error'); return; }
+  if (ve && parseFloat(ve) <= 0)                                 { toast('Precio de venta debe ser mayor a 0', 'error'); return; }
+  google.script.run
+    .withSuccessHandler(function(r) {
+      if (!r || !r.success) { toast(r ? r.error : 'error', 'error'); return; }
+      toast('Precios actualizados', 'success');
+      document.getElementById('pp-costo').value = '';
+      document.getElementById('pp-venta').value = '';
+      loadSelects();
+    })
+    .withFailureHandler(function(e) { toast(e.message, 'error'); })
+    .actualizarPreciosEnTienda('', p, co || null, ve || null);
+}
+
+// ─── HELPER RESULTADO REPORTE ─────────────────────────────────
+function _htmlResultReporte_(r, extraInfo) {
+  if (!r || !r.success) return '<div class="al danger">⚠ ' + escapeHtml(r ? r.error : 'sin respuesta') + '</div>';
+  var extra = extraInfo || '';
+  return '<div class="al success" style="flex-wrap:wrap;gap:8px">'
+    + '✓ <strong>' + escapeHtml(r.nombreHoja) + '</strong> — '
+    + r.filas + ' filas' + extra
+    + (r.url ? ' &nbsp; <a href="' + escapeHtml(r.url) + '" target="_blank" style="color:var(--blue);font-weight:600">Ver hoja →</a>' : '')
+    + (r.xlsxUrl ? ' &nbsp; <a href="' + escapeHtml(r.xlsxUrl) + '" target="_blank" style="color:var(--success);font-weight:600">⬇ Descargar Excel</a>' : '')
+    + '</div>';
+}
+
+// ─── REPORTE VENDEDORES ────────────────────────────────────────
+function cargarOpcionesReporte() {
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success) return;
+    var tiendas = r.tiendas || [];
+    var optsT = '<option value="TODAS">— Todas las tiendas —</option>'
+      + tiendas.map(function(t) { return '<option value="' + escapeHtml(t.sheetId) + '">' + escapeHtml(t.nombre) + '</option>'; }).join('');
+    document.getElementById('rep-tienda').innerHTML = optsT;
+  }).getTodasTiendas();
+
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success) return;
+    var hojas = r.hojas || [];
+    var opts = '<option value="">— Selecciona —</option>'
+      + hojas.map(function(h) { return '<option value="' + escapeHtml(h) + '">' + escapeHtml(h) + '</option>'; }).join('');
+    var optsH = '<option value="">Igual al inicio</option>'
+      + hojas.map(function(h) { return '<option value="' + escapeHtml(h) + '">' + escapeHtml(h) + '</option>'; }).join('');
+    document.getElementById('rep-desde').innerHTML = opts;
+    document.getElementById('rep-hasta').innerHTML = optsH;
+  }).getHojasDeTodasLasTiendas();
+}
+
+function generarReporte() {
+  var desde   = document.getElementById('rep-desde').value;
+  var hasta   = document.getElementById('rep-hasta').value;
+  var sheetId = document.getElementById('rep-tienda').value;
+  var resEl   = document.getElementById('res-reporte');
+
+  if (!desde) { toast('Selecciona al menos la fecha Desde', 'error'); return; }
+
+  var btn = document.getElementById('btn-rep');
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Generando...';
+  resEl.innerHTML = '';
+
+  var done  = false;
+  var timer = setTimeout(function() {
+    if (!done) { btn.disabled = false; btn.textContent = '📊 Generar Reporte'; resEl.innerHTML = '<div class="al danger">Tiempo agotado.</div>'; }
+  }, 60000);
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      done = true; clearTimeout(timer);
+      btn.disabled = false; btn.textContent = '📊 Generar Reporte';
+      resEl.innerHTML = _htmlResultReporte_(r, ' — período: <strong>' + escapeHtml((r&&r.label)||'') + '</strong>');
+    })
+    .withFailureHandler(function(e) {
+      done = true; clearTimeout(timer);
+      btn.disabled = false; btn.textContent = '📊 Generar Reporte';
+      resEl.innerHTML = '<div class="al danger">' + escapeHtml(e.message) + '</div>';
+    })
+    .generarReporteVendedores({ desde: desde, hasta: hasta || desde, sheetId: sheetId });
+}
+
+// ─── COBROS PENDIENTES ─────────────────────────────────────────
+function cargarOpcionesCobros() {
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success) return;
+    var optsT = '<option value="TODAS">— Todas las tiendas —</option>'
+      + r.tiendas.map(function(t){ return '<option value="'+escapeHtml(t.sheetId)+'">'+escapeHtml(t.nombre)+'</option>'; }).join('');
+    document.getElementById('cob-tienda').innerHTML = optsT;
+  }).getTodasTiendas();
+
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success) return;
+    var opts  = '<option value="">Todas las fechas</option>'
+      + r.hojas.map(function(h){ return '<option value="'+escapeHtml(h)+'">'+escapeHtml(h)+'</option>'; }).join('');
+    var optsH = '<option value="">Igual al inicio</option>'
+      + r.hojas.map(function(h){ return '<option value="'+escapeHtml(h)+'">'+escapeHtml(h)+'</option>'; }).join('');
+    document.getElementById('cob-desde').innerHTML = opts;
+    document.getElementById('cob-hasta').innerHTML = optsH;
+  }).getHojasDeTodasLasTiendas();
+}
+
+function generarCobros() {
+  var desde   = document.getElementById('cob-desde').value;
+  var hasta   = document.getElementById('cob-hasta').value;
+  var sheetId = document.getElementById('cob-tienda').value;
+  var resEl   = document.getElementById('res-cobros');
+  var btn     = document.getElementById('btn-cob');
+
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Generando...';
+  resEl.innerHTML = '';
+
+  var done = false;
+  var timer = setTimeout(function() {
+    if (!done) { btn.disabled = false; btn.textContent = '💰 Generar Reporte'; resEl.innerHTML = '<div class="al danger">Tiempo agotado.</div>'; }
+  }, 60000);
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      done = true; clearTimeout(timer);
+      btn.disabled = false; btn.textContent = '💰 Generar Reporte';
+      var extra = r && r.filas > 0 ? ' — Saldo total: <strong style="color:var(--danger)">S/ ' + fmtN(r.saldoTotal) + '</strong>' : '';
+      resEl.innerHTML = _htmlResultReporte_(r, extra);
+    })
+    .withFailureHandler(function(e) {
+      done = true; clearTimeout(timer);
+      btn.disabled = false; btn.textContent = '💰 Generar Reporte';
+      resEl.innerHTML = '<div class="al danger">' + escapeHtml(e.message) + '</div>';
+    })
+    .generarReporteCuentasPorCobrar({ desde: desde || null, hasta: hasta || null, sheetId: sheetId });
+}
+
+// ─── HELPERS ───────────────────────────────────────────────────
+function fmt(n)  { return parseFloat(n || 0).toLocaleString('es-PE', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+function fmtN(n) { return parseFloat(n || 0).toFixed(2); }
+
+function toast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + (type || 'info');
+  clearTimeout(window._t);
+  window._t = setTimeout(function() { el.className = ''; }, 3500);
+}
+
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  });
+}
+function escapeJs(s) {
+  if (s == null) return '';
+  return String(s).replace(/['"\\]/g, '\\$&').replace(/\r?\n/g, '\\n');
+}
+
+// ─── INIT ──────────────────────────────────────────────────────
+window.onload = function() {
+  loadDash360();
+  loadTiendas();
+  cargarOpcionesFecha();
+};
+
+// ─── REPORTE ENVÍOS ────────────────────────────────────────────
+function cargarOpcionesEnvios() {
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success) return;
+    var optsT = '<option value="">Todas las tiendas</option>'
+      + r.tiendas.map(function(t){ return '<option value="'+escapeHtml(t.sheetId)+'">'+escapeHtml(t.nombre)+'</option>'; }).join('');
+    document.getElementById('env-tienda').innerHTML = optsT;
+  }).getTodasTiendas();
+
+  google.script.run.withSuccessHandler(function(r) {
+    if (!r || !r.success) return;
+    var opts  = '<option value="">Todas las fechas</option>'
+      + r.hojas.map(function(h){ return '<option value="'+escapeHtml(h)+'">'+escapeHtml(h)+'</option>'; }).join('');
+    var optsH = '<option value="">Igual al inicio</option>'
+      + r.hojas.map(function(h){ return '<option value="'+escapeHtml(h)+'">'+escapeHtml(h)+'</option>'; }).join('');
+    document.getElementById('env-desde').innerHTML = opts;
+    document.getElementById('env-hasta').innerHTML = optsH;
+  }).getHojasDeTodasLasTiendas();
+}
+
+function generarEnvios() {
+  var desde   = document.getElementById('env-desde').value;
+  var hasta   = document.getElementById('env-hasta').value;
+  var sheetId = document.getElementById('env-tienda').value;
+  var resEl   = document.getElementById('res-envios');
+  var btn     = document.getElementById('btn-env');
+
+  btn.disabled = true; btn.textContent = 'Generando...';
+  resEl.innerHTML = '';
+
+  var done = false;
+  var timer = setTimeout(function() {
+    if (!done) { btn.disabled = false; btn.textContent = '📦 Generar Reporte'; resEl.innerHTML = '<div class="al danger">Tiempo agotado.</div>'; }
+  }, 60000);
+
+  google.script.run
+    .withSuccessHandler(function(r) {
+      done = true; clearTimeout(timer);
+      btn.disabled = false; btn.textContent = '📦 Generar Reporte';
+      var extra = r && r.filas > 0 ? ' — <strong>' + r.filas + ' pedido(s)</strong> — período: <strong>' + escapeHtml((r&&r.label)||'') + '</strong>' : '';
+      resEl.innerHTML = _htmlResultReporte_(r, extra);
+    })
+    .withFailureHandler(function(e) {
+      done = true; clearTimeout(timer);
+      btn.disabled = false; btn.textContent = '📦 Generar Reporte';
+      resEl.innerHTML = '<div class="al danger">' + escapeHtml(e.message) + '</div>';
+    })
+    .generarReporteEnvioGlobal({ desde: desde || null, hasta: hasta || null, sheetId: sheetId });
+}
+</script>
+</body>
+</html>
